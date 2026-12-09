@@ -11,11 +11,11 @@
  * @function GeoportailConfig
  * @description configuration du geoportail et lancement application
  */
-function GeoportailConfig(){
+/*function GeoportailConfig(){
  try {
         Gp.Services.getConfig({
-            // serverUrl: "/javascripts/autoconf/local.json", //local
-            serverUrl: "/GPautoconf/autoconf.json", //server
+            //serverUrl: "/javascripts/autoconf/local.json", //local
+            serverUrl: "/GPautoconf/autoconf-https.json", //server
             callbackSuffix: "",
             onSuccess: initialisation,
             onFailure: fail,
@@ -23,7 +23,7 @@ function GeoportailConfig(){
     } catch (error) {
         fail();
     }
-}
+}*/
 
 /**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
@@ -31,23 +31,27 @@ function GeoportailConfig(){
  * @description Fonction d'initialisation de notre carte lors du lancement de l'application
  */
 function initialisation() {
-    // setIgnLayer("CADASTRALPARCELS.PARCELS", 0.7, 'parcelle Cadastrale', true);
 
-
-    setIgnLayer("CADASTRALPARCELS.PARCELS.L93", 0.7, 'parcelle Cadastrale', true);
+    createOSM("opensmap", "OpenstreetMap", true, 1);
+    
+ 
     try {
+        //setIgnLayer('https://wxs.ign.fr/cartes/geoportail/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
+        setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
+        setIgnLayer('https://wxs.ign.fr/e8jtt8d9vd9bi15uy3g56jx3/geoportail/wmts?SERVICE=WMTS&REQUEST=GetCapabilities','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
+        setIgnLayer('https://data.geopf.fr/wmts','HR.ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho 20cm', false);
+        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELS', 0.4, 'BD Parcellaire IGN', true);
+        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 0.7, 'PCI Vecteur', false);
+        setIgnLayer('https://data.geopf.fr/wmts','LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', 0.7, 'Limites Administratives', true);
+        //e8jtt8d9vd9bi15uy3g56jx3
 
-        setIgnLayer("ADMINEXPRESS_COG_CARTO_2017", 0.7, "couche Administrative", true);
-        createOSM("opensmap", "OpenstreetMap", false, 0.7);
-        setIgnLayer("ORTHOIMAGERY.ORTHOPHOTOS", 0.7, "orthoPhotos", false);
-        setIgnLayer("GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOPO.L93", 0.7, "SCAN 25 Topographique", false);
     } catch (error) {
         console.log(error);
     }
 
     LoadLayers();
 
-    map.getView().fit(extent, map.getSize());
+    //map.getView().fit(extent, map.getSize());
 
 
 }
@@ -98,10 +102,12 @@ function fail() {
 function checkformat(name) {
     let format;
     switch (name) {
-        case "CADASTRALPARCELS.PARCELS.L93": { format= "image/png"; break;}
-        case "CADASTRALPARCELS.PARCELS": {  format= "image/png"; break;}
-        case "ADMINEXPRESS_COG_CARTO_2017": {  format= "image/png"; break;}
-        case "GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN-EXPRESS.NIVEAUXGRIS.L93": {  format= "image/png"; break; }
+        case "CADASTRALPARCELS.PARCELS": { format= "image/png"; break;}
+        case "HR.ORTHOIMAGERY.ORTHOPHOTOS": { format= "image/jpeg"; break;}
+        case "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2": { format= "image/png"; break;}
+        case "CADASTRALPARCELS.PARCELLAIRE_EXPRESS": { format= "image/png"; break;}
+        case "LIMITES_ADMINISTRATIVES_EXPRESS.LATEST": { format= "image/png"; break;}
+        case "GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR": { format= "image/jpeg"; break;}
         default: {  format= "image/jpeg"; }
     }
     return format;
@@ -116,16 +122,50 @@ function checkformat(name) {
  * @param {string} libelle nom de la couche affiché à l'écran
  * @param {Boolean} visibility visibilité
  */
-function setIgnLayer(name, opacity, libelle, visibility) {
+function setIgnLayer(url,name, opacity, libelle, visibility) {
     format = checkformat(name);
     map.addLayer(
         new ol.layer.Tile({
             name: name,
-            source: new ol.source.GeoportalWMTS({
+            /*source: new ol.source.GeoportalWMTS({
                 layer: name,
                 olParams: {
                     format: format
                 }
+            })*/
+            source : new ol.source.WMTS({
+                url: url,
+                layer: name,
+                matrixSet: 'PM',
+                format: format,
+                style: 'normal',
+                tileGrid : new ol.tilegrid.WMTS({
+                    origin: [-20037508,20037508],// topLeftCorner
+                    resolutions: [ 
+                        156543.03392804103,
+                        78271.5169640205,
+                        39135.75848201024,
+                        19567.879241005125,
+                        9783.939620502562,
+                        4891.969810251281,
+                        2445.9849051256406,
+                        1222.9924525628203,
+                        611.4962262814101,
+                        305.74811314070485,
+                        152.87405657035254,
+                        76.43702828517625,
+                        38.218514142588134,
+                        19.109257071294063,
+                        9.554628535647034,
+                        4.777314267823517,
+                        2.3886571339117584,
+                        1.1943285669558792,
+                        0.5971642834779396,
+                        0.29858214173896974,
+                        0.14929107086948493,
+                        0.07464553543474241], // résolutions
+                    matrixIds: ["0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19"]// ids des TileMatrix
+                }),
             }),
             visible: visibility,
             opacity: opacity
@@ -160,7 +200,8 @@ function changeOpacity(name, opacity) {
  */
 function appendIgnparams(name, libelle, visibility) {
     /**le nom réduit de la couche utilisé comme id du champ */
-    let little = name.substring(0, 4);
+    let little = name.slice(-4);
+    little.slice()
     let inp;
     if (visibility == true) {
         inp = ' <input type="checkbox" checked  name="collapsemenu" class="onoffswitch-checkbox" id="' + little + '">';
@@ -550,7 +591,7 @@ function layerRemover(nom) {
         }
         map.updateSize();
 
-        toastr.error('Couche retiré avec succès', 'Suppression de la couche');
+        //toastr.error('Couche retiré avec succès', 'Suppression de la couche');
     } catch (error) {
         console.log(error);
     }
@@ -615,11 +656,16 @@ function makeLayerTypeByCoord(coord, couleur, type, id) {
     let name = String(type + '' + id);
     try {
         map.addLayer(new ol.layer.Vector({
-            projection: "EPSG:2154",
+            projection: "EPSG:3857",
             name: name,
             source: new ol.source.Vector({
-                projection: "EPSG:2154",
-                features: (new ol.format.GeoJSON()).readFeatures(coord)
+                projection: "EPSG:3857",
+                features: (new ol.format.GeoJSON({
+                    defaultDataProjection:'EPSG:2154'
+                })).readFeatures(coord,{
+                    dataProjection:'EPSG:2154',
+                    featureProjection: 'EPSG:3857'
+                })
             }),
             style: styleColorStroke(couleur),
         }));

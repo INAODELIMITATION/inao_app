@@ -241,7 +241,7 @@ function layerVisibilitySwitcher(id, fa, precede) {
  */
 function ignLayerswitcher(name) {
 
-    let little = name.substring(0, 4);
+    let little = name.slice(-4);
     try {
         let vectLayer = getLayer(name);
 
@@ -614,7 +614,7 @@ function returnElement(data, type) {
     if (type == "commune") {
         return {
             id: data.code_insee,
-            valeur: data.nom_com
+            valeur: data.nom_officiel
         };
     }
 

@@ -70,7 +70,7 @@ module.exports = {
      */
     getExtend(req, res) {
         return sequelize
-            .query("SELECT ST_XMIN(ST_EXTENT(v_lst_zone.geom)), ST_YMIN(ST_EXTENT(v_lst_zone.geom)), ST_XMAX(ST_EXTENT(v_lst_zone.geom)), ST_YMAX(ST_EXTENT(v_lst_zone.geom)) from  metier_inao.v_lst_zone where id_aire = $id_aire AND type_zone =$type_zone;",
+            .query("SELECT ST_XMIN(ST_EXTENT(ST_TRANSFORM(v_lst_zone.geom,3857))), ST_YMIN(ST_EXTENT(ST_TRANSFORM(v_lst_zone.geom,3857))), ST_XMAX(ST_EXTENT(ST_TRANSFORM(v_lst_zone.geom,3857))), ST_YMAX(ST_EXTENT(ST_TRANSFORM(v_lst_zone.geom,3857))) from  metier_inao.v_lst_zone where id_aire = $id_aire AND type_zone =$type_zone;",
                 {
                     bind: {
                          id_aire: req.params.id_aire ,
@@ -115,7 +115,7 @@ module.exports = {
         .query("SELECT DISTINCT vlst.lbl_aire,  vlst.id_aire"+
        " FROM metier_inao.v_lst_lbl_aire vlst"+
        " LEFT JOIN metier_inao.v_lst_zone vzone USING(id_aire)"+
-        "WHERE ST_INTERSECTS(ST_GEOMFROMTEXT('POINT("+req.params.x+" "+ req.params.y+")',2154),vzone.geom);",{
+        "WHERE ST_INTERSECTS(ST_TRANSFORM(ST_GEOMFROMTEXT('POINT("+req.params.x+" "+ req.params.y+")',3857),2154),vzone.geom) AND type_zone = 2;",{
 
             // bind:{
             //    X: req.params.x,
