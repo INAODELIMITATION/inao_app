@@ -126,8 +126,9 @@ function coucheAppellationParams(data, color) {
     });
     */
 
-    /** couleur commune à toutes les aires de l'appellation */
-    $('#cpApp' + data.id_aire + '').colorpicker().on('changeColor', function (e) {
+    /** couleur commune à toutes les aires de l'appellation ;
+        le sélecteur s'ouvre avec la couleur actuelle déjà active */
+    $('#cpApp' + data.id_aire + '').colorpicker({ color: color }).on('changeColor', function (e) {
         let hex = e.color.toString('hex');
         changeAppellationColor(data.id_aire, hex, e.color.toString('rgba'));
         /** l'encart prend la nouvelle couleur : bordure, pastille, pinceau */
