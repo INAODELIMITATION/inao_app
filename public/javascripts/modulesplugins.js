@@ -32,12 +32,14 @@
  */
 function initialisation() {
 
-    createOSM("opensmap", "OpenstreetMap", true, 1);
+    // Fond OSM retiré : les serveurs de tuiles OSM et OSM-France bloquent
+    // les applications (politique d'usage). Le Plan IGN devient le fond par défaut.
+    // createOSM("opensmap", "OpenstreetMap", true, 1);
     
  
     try {
         //setIgnLayer('https://wxs.ign.fr/cartes/geoportail/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
-        setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
+        setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 1, 'Plan IGN', true);
         setIgnLayer('https://wxs.ign.fr/e8jtt8d9vd9bi15uy3g56jx3/geoportail/wmts?SERVICE=WMTS&REQUEST=GetCapabilities','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
         setIgnLayer('https://data.geopf.fr/wmts','HR.ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho 20cm', false);
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELS', 0.4, 'BD Parcellaire IGN', true);
