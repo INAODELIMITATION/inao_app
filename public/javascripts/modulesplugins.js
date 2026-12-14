@@ -70,7 +70,14 @@ function createOSM(name, libelle, visibility, opacity) {
 
     map.addLayer(new ol.layer.Tile({
         name: name,
-        source: new ol.source.OSM(),
+        // les serveurs de tuiles officiels OSM bloquent les applications
+        // (politique d'usage des serveurs bénévoles) : on utilise le miroir
+        // OSM-France avec une attribution conforme.
+        source: new ol.source.XYZ({
+            url: 'https://tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
+            attributions: 'données © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributeurs, rendu <a href="https://www.openstreetmap.fr">OSM-France</a>',
+            maxZoom: 20
+        }),
         opacity: opacity,
         visible: visibility
     }));
