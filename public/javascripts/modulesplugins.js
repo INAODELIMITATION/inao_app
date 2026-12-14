@@ -379,13 +379,14 @@ function storagedeleterOther(id) {
 /**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function LayerCreator
- * @description crée une couche d'appellation (aire géo et/ou aire parcellaire)
+ * @description crée une couche d'appellation (aire géo, API/ZPI et/ou aire parcellaire)
  * @param {Array} data id nom et type de la couche
  */
 function LayerCreator(data) {
     let color = RandomcolorHexRgba();
     createAppelationRow(data);
     aire_geoCreator(data.id_aire, color.hex1);
+    aire_apiCreator(data.id_aire, color.hex1);
     aire_parcellaireCreator(data.id_aire, color);
     successMessage("ajout termnié avec succès", "ajout de la couche " + data.lbl_aire);
 }
@@ -421,6 +422,28 @@ function aire_geoCreator(id_aire, color) {
             airegeoParams(id_aire, color);
            
 
+        }
+    });
+}
+
+/**
+ * @function aire_apiCreator
+ * @description crée une aire API/ZPI (type_zone = 3)
+ * même modèle que l'aire géographique, rendu en pointillé
+ * @param {int} id_aire id de la zone
+ * @param {String} color couleur en hexadécimal
+ */
+function aire_apiCreator(id_aire, color) {
+    getAire_api(id_aire, aire_api => {
+        if (aire_api == false) {
+            $("#options" + id_aire).append(
+                '' + rowInexistant("API/ZPI")
+            );
+        } else {
+            /**création de l'aire API/ZPI (style pointillé) */
+            makeLayerTypeByCoordDashed(aire_api[0].geom, color, "api", aire_api[0].id_aire);
+            /**Paramétres couleur et visibilité */
+            aireAPIParams(id_aire, color);
         }
     });
 }
@@ -556,6 +579,24 @@ function getAire_geo(id_aire, callback) {
 }
 
 /**
+ * @function getAire_api
+ * @description recupere l'aire API/ZPI (type_zone = 3) si elle existe
+ * @param {int} id_aire id de la zone
+ * @param {callback} callback callback pour exécuter une opération à la suite de l'appel
+ */
+function getAire_api(id_aire, callback) {
+    $.ajax({
+        url: "/zone/aire_api/" + id_aire,
+        type: 'GET',
+        dataType: "json",
+        success: function (data) {
+            callback(data);
+
+        }
+    });
+}
+
+/**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function airegeoExist
  * @description vérifie si l'aire géographique existe
@@ -660,6 +701,29 @@ function changeAireColor(layerName, code) {
     }
 }
 
+/**
+ * @description Change la couleur d'une aire en pointillé (API/ZPI),
+ * en conservant le style pointillé
+ * @function changeAireColorDashed
+ * @param {string} layerName nom de la couche
+ * @param {string} code couleur en hexadécimal
+ */
+function changeAireColorDashed(layerName, code) {
+
+    let layer = getLayer(layerName);
+
+    if (layer != undefined) {
+
+        let style = styleColorStrokeDash(code);
+        layer.setStyle((feature => {
+            return style;
+        }));
+        map.updateSize();
+    } else {
+
+    }
+}
+
 
 /**
  *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
@@ -697,8 +761,43 @@ function makeLayerTypeByCoord(coord, couleur, type, id) {
 
 
 /**
+ * @function makeLayerTypeByCoordDashed crée une couche à partir de données GEOJSON,
+ * avec un rendu en pointillé (utilisé pour les aires API/ZPI)
+ * @param {GeoJSON} coord coordonnée de la couche
+ * @param {string} couleur couleur que prendra la couche
+ * @param {string} type type de couche
+ * @param {int} id id de la couche
+ */
+function makeLayerTypeByCoordDashed(coord, couleur, type, id) {
+    /**création du nom de la couche en concaténant le type et l'id */
+    let name = String(type + '' + id);
+    try {
+        map.addLayer(new ol.layer.Vector({
+            projection: "EPSG:3857",
+            name: name,
+            source: new ol.source.Vector({
+                projection: "EPSG:3857",
+                features: (new ol.format.GeoJSON({
+                    defaultDataProjection:'EPSG:2154'
+                })).readFeatures(coord,{
+                    dataProjection:'EPSG:2154',
+                    featureProjection: 'EPSG:3857'
+                })
+            }),
+            style: styleColorStrokeDash(couleur),
+        }));
+        let extent = getLayer(name).getSource().getExtent();
+        map.getView().fit(extent, map.getSize());
+        map.updateSize();
+    } catch (e) {
+        console.log("erreur " + e);
+    }
+}
+
+
+/**
  * @function deleteAire
- * @description supprime une aire geographique ou une aire parcellaire en fonction du type
+ * @description supprime une aire geographique, une aire API/ZPI ou une aire parcellaire en fonction du type
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @param  {number} id_aire id de la zone
  * @param  {string} type type de couche
@@ -708,6 +807,14 @@ function deleteAire(id_aire, type) {
         getAire_geo(id_aire, aire_geo => {
             if (aire_geo != false) {
                 let nom = "geo" + id_aire;
+                layerRemover(nom);
+            }
+        });
+    }
+    if (type == "api") {
+        getAire_api(id_aire, aire_api => {
+            if (aire_api != false) {
+                let nom = "api" + id_aire;
                 layerRemover(nom);
             }
         });
@@ -969,7 +1076,7 @@ function changePositions(tableau) {
     });
 }
 /**
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function makeID constitue un tableau des elements et positions en fonctions des id des couches
  * @param {Array} tableauID 
  */
@@ -1039,7 +1146,7 @@ function makeAppelList(coordinate) {
  * @function loadAiresByType
  * @description interroge les aires du type choisi (ST_INTERSECTS au clic)
  * et les propose ; un clic sur une aire l'ajoute aux couches.
- * @param {number} type_zone 1 = aire géographique, 2 = aire parcellaire
+ * @param {number} type_zone 1 = aire géographique, 2 = aire parcellaire, 3 = API/ZPI
  */
 function loadAiresByType(type_zone) {
     if (!lastClickCoordinate) return;
@@ -1056,7 +1163,7 @@ function loadAiresByType(type_zone) {
             if (!data || data.length === 0) {
                 $("#listContent").append(
                     '<li class="text-muted"><em>Aucune aire ' +
-                    (type_zone == 2 ? 'parcellaire' : 'géographique') +
+                    (type_zone == 2 ? 'parcellaire' : (type_zone == 3 ? 'API/ZPI' : 'géographique')) +
                     ' à cet endroit.</em></li>'
                 );
                 return;

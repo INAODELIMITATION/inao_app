@@ -32,6 +32,7 @@ $(document).ready(() => {
     /**outils d'interrogation au clic : choix du type d'aire à interroger */
     $("#btnAiresParcellaires").on('click', () => loadAiresByType(2));
     $("#btnAiresGeographiques").on('click', () => loadAiresByType(1));
+    $("#btnAiresAPI").on('click', () => loadAiresByType(3));
 
     /**affiche et masque le popup (commune parcelle ) recherche avancée */
     hidePopup();

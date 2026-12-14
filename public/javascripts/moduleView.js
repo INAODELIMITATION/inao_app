@@ -7,7 +7,7 @@
 */
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @function showMapButtons
  * @description affiche les boutons pour désinner et pour supprimer
  */
@@ -27,7 +27,7 @@ function showMapButtons() {
 
 /**
  * @function hidePopup
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description masque la fenetre de recherche avancée (parcelle et commune)
  */
 function hidePopup() {
@@ -46,7 +46,7 @@ function hidePopup() {
 
 /**
  * @function createAppelationRow
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description crée une ligne pour les parametre d'une appellation chargée
  * @param {*} data 
  */
@@ -74,7 +74,7 @@ function createAppelationRow(data) {
 }
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @function coucheAppellationParams
  * @description parametre jquery pour l'interaction avec les fonctions au click
  * @param {Object} data 
@@ -100,9 +100,9 @@ function coucheAppellationParams(data) {
 
 /**
  * @function rowInexistant
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @description Notifie que le type d'aire recherché n'existe pas
- * @param {String} typeAire //aire geographique ou parcellaire
+ * @param {String} typeAire //aire geographique, parcellaire ou API/ZPI
  */
 function rowInexistant(typeAire) {
     return "<span><strong>" + typeAire + ":&nbsp; </strong><span class='badge badge-danger'> Absente</span><br><br>";
@@ -110,7 +110,7 @@ function rowInexistant(typeAire) {
 
 /**
  * @function airegeoRow
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description crée une ligne pour les parametres de la couche aire geographique
  * @param {number} id_aire 
  */
@@ -133,8 +133,31 @@ function airegeoRow(id_aire) {
 }
 
 /**
+ * @function aireAPIRow
+ * @description crée une ligne pour les parametres de la couche API/ZPI
+ * @param {number} id_aire 
+ */
+function aireAPIRow(id_aire) {
+    let a =
+        '<span><strong>API/ZPI:&nbsp;</strong>' +
+        ' <a  href="#" class=" btn btn-xs btn-white" id="visApi' + id_aire + '" >' +
+        ' <i id="faapi' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
+        ' </a>' +
+        ' <a href="#" id="cpapi' + id_aire + '" class="painter btn btn-xs btn-success" >' +
+        ' <i class="fa fa-1x fa-paint-brush"></i>' +
+        ' </a>' +
+        ' <a href="#"  class=" btn btn-xs btn-primary" id="apiExtend' + id_aire + '">' +
+        ' <i class="fa fa-1x fa-map-marker"></i>' +
+        ' </a>' +
+        '</span><br><br>';
+
+
+    return a;
+}
+
+/**
  * @function airePaRow
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description crée une ligne pour les parametres de la couche aire parcellaires
  * @param {number} id_aire 
  */
@@ -157,7 +180,7 @@ function airePaRow(id_aire) {
 
 /**
  * @function aireParcParams
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Initialise les parametres de la couche aire parcellaire
  * @param {Object} data la zone cherchée
  * @param {Object} color la couleur (rgba, hex)
@@ -184,7 +207,7 @@ function aireParcParams(data, color) {
 
 /**
  * @function airegeoParams
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Initialise les parametres de la couche aire géographique
  * @param {number} id_aire l'id de la zone
  * @param {string} color la couleur 
@@ -210,8 +233,35 @@ function airegeoParams(id_aire, color) {
 }
 
 /**
+ * @function aireAPIParams
+ * @description Initialise les parametres de la couche API/ZPI
+ * (même interface que l'aire géographique : couleur, visibilité, zoom)
+ * @param {number} id_aire l'id de la zone
+ * @param {string} color la couleur 
+ */
+function aireAPIParams(id_aire, color) {
+    $("#options" + id_aire).append(
+        '' + aireAPIRow(id_aire)
+    );
+    let name = "api" + id_aire;
+    $("#visApi" + id_aire).on('click', () => {
+        layerVisibilitySwitcher(id_aire, 'faapi', 'api');
+    });
+    $("#apiExtend" + id_aire).on('click', () => {
+        zoomExtentVectorLayer("api" + id_aire);
+    });
+    $('#cpapi' + id_aire).css({ 'background-color': color });
+    $('#cpapi' + id_aire + '').colorpicker().on('changeColor', function (e) {
+        changeAireColorDashed(name, e.color.toString('hex'));
+        $('#cpapi' + id_aire).css({ 'background-color': e.color.toString('hex') });
+    });
+
+
+}
+
+/**
  * @function layerVisibilitySwitcher
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Modifie la visibilité d'une couche
  * @param {number} id 
  * @param {string} fa 
@@ -235,7 +285,7 @@ function layerVisibilitySwitcher(id, fa, precede) {
 
 /**
  * @function ignLayerswitcher
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description affiche ou masque une couche ign
  * @param {String} name 
  */
@@ -261,12 +311,13 @@ function ignLayerswitcher(name) {
 
 /**
  * @function deleteAppelationRow
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description supprime une appellation chargée (aire geo et aire parcellaire )
+ * @author Jean Roger NIGOUMI Guiala
+ * @description supprime une appellation chargée (aire geo, API/ZPI et aire parcellaire )
  * @param {number} id_aire 
  */
 function deleteAppelationRow(id_aire) {
     deleteAire(id_aire, "geo");
+    deleteAire(id_aire, "api");
     deleteAire(id_aire, "par");
     $("#couche" + id_aire).remove();
     storagedeleterAppel(id_aire);
@@ -287,7 +338,7 @@ function clickSidebar() {
 
 /**
  * @function list
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Fonction qui permet de déclarer la liste des couches et les rendres triable (modification ordre)
  */
 function list() {
@@ -305,7 +356,7 @@ function list() {
 
 /**
  *@function modalInfo
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Fonction qui au clique affiche un modal contenant les infos sur l'aire
  */
 function modalInfo(aire_geo) {
@@ -340,7 +391,7 @@ function modalInfo(aire_geo) {
 
 /**
  * @function advanceForm
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Pour la recherche avancée
  * 
 */
@@ -387,7 +438,7 @@ function advanceForm() {
 
 /**
  * @function formLoader
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @description Affiche le formulaire en fonction de l'élément choisi
  * @param {String} option 
  */
@@ -402,7 +453,7 @@ function formLoader(option) {
 
 /**
  * @function Resarch
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  *@description Effectue la recherche soit pour les communes, soit pour les parcelles
  * @param {String} option 
  * @param {JSON} item 
@@ -427,7 +478,7 @@ function Resarch(option, item) {
 
 /**
  * @function resetCommuneForm
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  *@description  Efface tous les champs pour recommencer la recherche
  */
 function resetCommuneForm() {
@@ -442,7 +493,7 @@ function resetCommuneForm() {
 
 /**
  * @function resetParcelleForm
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description efface tous les champs pour recommencer la recherche sur les parcelles
  */
 function resetParcelleForm() {
@@ -458,7 +509,7 @@ function resetParcelleForm() {
 
 /**
  * @function setSection
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Initialize la section
  * @param {Object} item 
  */
@@ -473,7 +524,7 @@ function setSection(item) {
 
 /**
  * @function resetParcelleForm
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description reinitialise les champs resultats
  */
 function resetParcelleSearch() {
@@ -485,7 +536,7 @@ function resetParcelleSearch() {
 
 /**
  * @function errorParcelleSearch
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Affiche ou non le message d'erreur pour qu'un champ soit rempli
  */
 function errorParcelleSearch(option) {
@@ -500,9 +551,9 @@ function errorParcelleSearch(option) {
 }
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @function appendParcelle
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description ajoute la parcelle menu couche
  * @param {Object} parcelle 
  */
@@ -520,7 +571,7 @@ function appendParcelle(parcelle) {
 
 /**
  * @function searchParcelle
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description gère la recherche sur les parcelles
  */
 function searchParcelle() {
@@ -538,7 +589,7 @@ function searchParcelle() {
 }
 
 /**
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @function SearchRow
  * @description crée la ligne pour les parcelles et commune
  * @param {*} data 
@@ -572,7 +623,7 @@ function SearchRow(data, type) {
 }
 
 /**
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @function searchRomParams
  * @description parametre jquery pour les fonctions d'interaction au click
  * @param {int} id id de la couche
@@ -599,7 +650,7 @@ function searchRomParams(id, str) {
 }
 
 /**
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @function retourne l'element, soit parcelle soit commune
  * @param {Object} data données de la couche
  * @param {string} type type de la couche: commune ou parcelle
@@ -620,7 +671,7 @@ function returnElement(data, type) {
 
 }
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @function removerOther
  * @description retire la couche 
  * @param {string} name nom de la couche
@@ -633,7 +684,7 @@ function removerOther(name, id) {
 }
 
 /**
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @function enableswitcherIgn
  * @description visibilité de la couche ign
  * @param {string} little nom réduit de la couche
@@ -646,7 +697,7 @@ function enableswitcherIgn(little, name) {
 }
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @function enableOpacityChangeIgn
  * @description changement opacité activé ou non
  * @param {string} little nom réduit de la couche
@@ -702,5 +753,3 @@ function appendIgn(libelle, little, inp, name, visibility) {
     enableswitcherIgn(little, name);
     enableOpacityChangeIgn(little, name);
 }
-
-

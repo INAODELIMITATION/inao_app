@@ -41,6 +41,24 @@ function styleColorStroke(couleur) {
 }
 
 /**
+ * Création de style sans remplissage, en pointillés
+ * Utilisé pour les aires API/ZPI : même épaisseur de trait que
+ * l'aire géographique (width 4), mais en pointillé pour distinguer
+ * le type de périmètre à l'affichage.
+ * @param {String} couleur 
+ */
+function styleColorStrokeDash(couleur) {
+    return [new ol.style.Style({
+        stroke: new ol.style.Stroke({
+            color: couleur,
+            width: 4,
+            lineDash: [10, 10]
+        }),
+
+    })];
+}
+
+/**
  * création style avec couleur remplissage sans bordure
  * @param {*} code 
  */
