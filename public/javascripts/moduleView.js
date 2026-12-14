@@ -258,7 +258,9 @@ function aireAPIParams(id_aire, color) {
 /**
  * @function layerVisibilitySwitcher
  * @author Jean Roger NIGOUMI Guiala
- * @description Modifie la visibilité d'une couche
+ * @description Modifie la visibilité d'une couche.
+ * La chip de l'aire est foncee quand l'aire est affichée,
+ * éclaircie (atténuée) quand elle est masquée.
  * @param {number} id 
  * @param {string} fa 
  * @param {string} precede 
@@ -270,9 +272,13 @@ function layerVisibilitySwitcher(id, fa, precede) {
         if (vectLayer.getVisible() == true) {
             vectLayer.setVisible(false);
             $("#" + fa + '' + id).removeClass('fa-eye').addClass('fa-eye-slash');
+            /** aire masquée : chip éclaircie */
+            $("#" + fa + '' + id).closest('span').css('opacity', '0.45');
         } else {
             vectLayer.setVisible(true);
             $("#" + fa + '' + id).removeClass('fa-eye-slash').addClass('fa-eye');
+            /** aire affichée : chip foncée (pleine intensité) */
+            $("#" + fa + '' + id).closest('span').css('opacity', '1');
         }
     } catch (error) {
         console.log(error);
