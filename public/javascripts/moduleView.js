@@ -463,28 +463,31 @@ function advanceForm() {
         '<input class="form-control typeahead" placeholder="commune" type="text" id="communeS" autocomplete="off">' +
         '</div>' +
         '</div>' +
-        '<div class="form-group" >' +
+        '<div class="form-group">' +
         '<div class="col-sm-12 alert alert-success" style="display:none" id="alertCommune">' +
         '<h4>Commune :' +
         '<span  id="communecherche" ></span>' +
         '</h4>' +
         '</div>' +
+        '</div>' +
+        '<div class="form-group">' +
+        '<div class="col-sm-12">' +
         '<div class="row" style="display:none" id="paramParcelle">' +
         '<div class="col-sm-5" id="parcellerInput">' +
         '<input class="form-control rondeur " id="Parsection" placeholder="Section" type="text" >' +
         '</div>' +
         '<div class="col-sm-5">' +
-        '<input class="form-control rondeur " id="numpar" placeholder="numParcelle" type="text" >' +
+        '<input class="form-control rondeur " id="numpar" placeholder="N° de parcelle" type="text" >' +
         '</div>' +
-        '<div class="">' +
+        /* champ technique masqué, hors de la grille : ne casse plus l'alignement */
         '<input class="form-control rondeur " id="sectionID" placeholder="numParcelle" type="text" style="display:none;" >' +
-        '</div>' +
         '<div class="col-sm-2">' +
-        '<button class="btn-primary btn btn-sm btn-rounded " id="parcelleSearcher"placeholder="commune" type="text" >OK' +
+        '<button class="btn-primary btn btn-sm btn-rounded " id="parcelleSearcher" type="button" >OK' +
         '</button>' +
         '</div>' +
         '<div class="col-sm-12 " id="erreurParcelle" style="display:none">' +
-        '<br><h5 class="text-danger"  >[Erreur] Remplir au moins l\'un des champs!!!</h5>' +
+        '<h5 class="text-danger"  >[Erreur] Remplir au moins l\'un des champs!!!</h5>' +
+        '</div>' +
         '</div>' +
         '</div>' +
         '</div>' +
@@ -656,24 +659,47 @@ function searchParcelle() {
 function SearchRow(data, type) {
     let element = returnElement(data, type);
     let str = type.substring(0, 3);
+    /** couleur initiale des couches commune / parcelle */
+    let color = '#f8ac59';
+    let libelle = (type === 'commune') ? 'Commune' : 'Parcelle';
 
+    /** encart harmonisé avec les fiches d'appellation :
+        carte 2 lignes : nom + icônes, puis chip cliquable avec son œil */
     $("#couches").append(
-        '<li class="warning-element" id="autrecouche' + element.id + '">' +
-        '<h3 class="text-center"> ' + element.valeur.replace(/^\w/, c => c.toUpperCase()) + '<small class="badge badge-warning"> ' + type + '</small>' +
-        '</h3>' +
-        '<div class="agile-detail">' +
-        ' <a  href="#" class=" btn btn-xs btn-white" id="visAutre' + element.id + '" >' +
-        ' <i id="fa' + str + element.id + '" class="fa fa-1x fa-eye"></i>' +
-        ' </a>' +
-        ' <a href="#" id="cpo' + element.id + '" class=" btn btn-xs btn-warning"  >' +
+        '<li class="geoinao-card" id="autrecouche' + element.id + '"' +
+        ' style="list-style: none; margin: 0 0 6px 0; padding: 7px 9px 6px 10px; background: #ffffff;' +
+        ' border-radius: 6px; border: 1px solid #e7eaec; border-left: 4px solid ' + color + ';' +
+        ' box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-size: 12px;">' +
+        '<div style="display: flex; align-items: center; gap: 6px;">' +
+        '<span id="dotAutre' + element.id + '" title="couleur de la couche"' +
+        ' style="flex: none; width: 9px; height: 9px; border-radius: 50%; background: ' + color + '; border: 1px solid rgba(0,0,0,0.12);"></span>' +
+        '<span title="' + element.valeur + '"' +
+        ' style="flex: 1 1 auto; font-weight: 600; color: #2f4050; font-size: 12.5px; line-height: 1.2;' +
+        ' white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' +
+        element.valeur.replace(/^\w/, c => c.toUpperCase()) +
+        '</span>' +
+        '<a href="#" id="cpo' + element.id + '" title="Couleur de la couche"' +
+        ' style="flex: none; color: ' + color + '; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-paint-brush"></i>' +
         ' </a>' +
-        ' <a href="#" class="pull-right btn btn-xs btn-danger" id="remAutre' + element.id + '">' +
-        ' <i class="fa fa-1x fa-trash"></i>' +
-        ' </a>' +
-        ' <a href="#"  class=" btn btn-xs btn-primary" id="zoomAutre' + element.id + '">' +
+        '<a href="#" id="zoomAutre' + element.id + '" title="Zoom sur la couche"' +
+        ' style="flex: none; color: #1c84c6; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
+        '<a href="#" id="remAutre' + element.id + '" title="Supprimer la couche"' +
+        ' style="flex: none; color: #ed5565; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' <i class="fa fa-1x fa-trash"></i>' +
+        ' </a>' +
+        '</div>' +
+        '<div id="optionsAutre' + element.id + '"' +
+        ' style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">' +
+        '<span style="' + chipStyle() + '" title="Afficher / masquer la couche">' +
+        ' <a href="#" id="visAutre' + element.id + '"' +
+        ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
+        ' <i id="fa' + str + element.id + '" class="fa fa-1x fa-eye"></i>' +
+        ' </a>' +
+        ' ' + libelle +
+        '</span>' +
         '</div>' +
         ' </li>'
     );
@@ -692,11 +718,13 @@ function searchRomParams(id, str) {
     let name = str + '' + id;
     $('#cpo' + id + '').colorpicker().on('changeColor', function (e) {
         changeAireColor(name, e.color.toString('hex'));
-        $('#cpo' + id).css({ 'background-color': e.color.toString('hex') });
+        /** l'encart prend la nouvelle couleur : bordure, pastille, pinceau */
+        $('#autrecouche' + id).css({ 'border-left-color': e.color.toString('hex') });
+        $('#dotAutre' + id).css({ 'background': e.color.toString('hex') });
+        $('#cpo' + id).css({ 'color': e.color.toString('hex') });
     });
-    $("#visAutre" + id).on('click', () => {
-        layerVisibilitySwitcher(id, fa, str);
-    });
+    /* la chip entière est cliquable, comme pour les aires des appellations */
+    bindChip(id, "visAutre" + id, fa, str);
     $("#remAutre" + id).on('click', () => {
         removerOther(name, id);
     });
