@@ -92,22 +92,11 @@ map.on("singleclick", mapOnClick);
 
 
 /* ==========================================================================
- * OUTIL DE MESURE D'AIRE — EN COMMENTAIRE (désactivé)
- * Pour l'activer :
- *   1. décommenter tout ce bloc,
- *   2. décommenter les boutons #mesureur / #supprimeur dans views/index.ejs,
- *   3. les bindings existent déjà dans page.js
- *      ($("#mesureur").on('click', mesureurOnclick) etc.)
- *
- * IMPORTANT — CALCUL DE L'AIRE :
- * La carte s'affiche en EPSG:3857 (Web Mercator) pour compatibilité OSM/IGN.
- * Dans cette projection, polygon.getArea() est FAUX : le facteur de
- * distortion surfacique est 1/cos²(lat), soit environ 2,0 au niveau de la
- * France (lat ~45°N) : une aire y serait comptée DOUBLE.
- * Le calcul correct transforme donc le polygone en WGS84 (EPSG:4326) et
- * utilise la formule géodésique (ol.Sphere sur l'ellipsoïde WGS84),
- * qui donne des mètres carrés précis (< 0,1 % d'erreur).
- * ==========================================================================
+ * OUTIL DE MESURE D'AIRE (activé)
+ * CALCUL : aire géodésique en WGS84 (ol.Sphere sur l'ellipsoïde), précise
+ * en m². polygon.getArea() en EPSG:3857 serait faux d'un facteur 1/cos²(lat),
+ * soit ~2,0 en France (distortion Web Mercator).
+ * ========================================================================== */
 
 // couche de dessin de la mesure
 var source = new ol.source.Vector();
@@ -312,5 +301,3 @@ function mesureurOnclick(evt) {
   }
   compteur = !compteur;
 }
-
-========================================================================== */
