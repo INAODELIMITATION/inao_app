@@ -698,28 +698,17 @@ function changeAppellationColor(id_aire, hex, rgba) {
 
 /**
  * @function zoomAppellationGroup
- * @description zoome sur l'étendue globale d'une appellation (toutes ses aires)
+ * @description zoome sur l'étendue de l'aire géographique de l'appellation uniquement
  * @param {number} id_aire id de la zone
  */
 function zoomAppellationGroup(id_aire) {
-    let extent = null;
-    ["geo", "api"].forEach(prefix => {
-        let layer = getLayer(prefix + id_aire);
-        if (layer != undefined) {
-            let e = layer.getSource().getExtent();
-            if (extent == null) {
-                extent = e;
-            } else {
-                extent = ol.extent.extend(extent, e);
-            }
+    let layer = getLayer("geo" + id_aire);
+    if (layer != undefined) {
+        let extent = layer.getSource().getExtent();
+        if (extent && !ol.extent.isEmpty(extent)) {
+            map.getView().fit(extent, map.getSize());
+            map.updateSize();
         }
-    });
-    if (extent != null && !ol.extent.isEmpty(extent)) {
-        map.getView().fit(extent, map.getSize());
-        map.updateSize();
-    } else {
-        /**pas d'aire géo ni API/ZPI chargée : repli sur l'étendue parcellaire (serveur) */
-        getextent(id_aire);
     }
 }
 
