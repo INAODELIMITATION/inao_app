@@ -92,20 +92,15 @@ $(document).ready(() => {
 
 function enableDisableInteract() {
 
-    var dragPan, zoomInteraction, mousezoom;
-
+    var dragPan, mousezoom;
 
     map.getInteractions().forEach(function (interaction) {
         if (interaction instanceof ol.interaction.DragPan) {
             dragPan = interaction;
         }
-        if (interaction instanceof ol.interaction.DoubleClickZoom) {
-            zoomInteraction = interaction;
-        }
         if (interaction instanceof ol.interaction.MouseWheelZoom) {
             mousezoom = interaction;
         }
-
 
     }, this);
 
@@ -115,26 +110,20 @@ function enableDisableInteract() {
             map.removeInteraction(dragPan);
 
         }
-        if (zoomInteraction) {
-            map.removeInteraction(zoomInteraction);
-        }
         if (mousezoom) {
             map.removeInteraction(mousezoom);
         }
-        map.un("singleclick", mapOnClick);
-
-
-
-
+        map.un("dblclick", mapOnClick);
+        map.un("singleclick", showDblclickHint);
 
     });
     // Re-enable dragging when user's cursor leaves the element
     $("#popup,#mesureur").on('mouseout', function () {
         map.addInteraction(dragPan);
-        map.addInteraction(zoomInteraction);
         map.addInteraction(mousezoom);
 
-        map.on("singleclick", mapOnClick);
+        map.on("dblclick", mapOnClick);
+        map.on("singleclick", showDblclickHint);
 
     });
 

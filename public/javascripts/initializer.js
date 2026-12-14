@@ -50,6 +50,15 @@ var map = new ol.Map({
   view: view,
 });
 
+/* le double-clic sert désormais à l'interrogation (analyse des
+   délimitations présentes à un endroit) : on désactive le zoom
+   au double-clic pour ne pas décaler la carte pendant l'analyse */
+map.getInteractions().forEach(function (interaction) {
+  if (interaction instanceof ol.interaction.DoubleClickZoom) {
+    map.removeInteraction(interaction);
+  }
+});
+
 var compteur = false; //compteur pour activer désactiver mesure
 
 
@@ -83,12 +92,60 @@ function addMarker(coordinate) {
 
 function mapOnClick(evt) {
 
+  /** interrogation lancée : l'encart d'information n'a plus lieu d'être */
+  $('#geoinaoDblclickHint').css('display', 'none');
   addMarker(evt.coordinate);
   makeAppelList(map.getCoordinateFromPixel(evt.pixel));
 }
 
 
-map.on("singleclick", mapOnClick);
+/* ==========================================================================
+ * ENCART D'INFORMATION AU CLIC SIMPLE
+ * Rappelle que le double-clic analyse les délimitations présentes
+ * à un endroit. Affiché en haut de la carte, masqué automatiquement,
+ * et définitivement si l'utilisateur le ferme (mémorisation locale).
+ * ========================================================================== */
+var dblclickHintTimer = null;
+
+function showDblclickHint() {
+  var $hint = $('#geoinaoDblclickHint');
+  if ($hint.length === 0) {
+    return;
+  }
+  var cache = null;
+  try {
+    cache = window.localStorage.getItem('geoinao_dblclick_hint_hidden');
+  } catch (e) { /* stockage indisponible : on ignore */ }
+  if (cache === '1') {
+    return;
+  }
+  $hint.css('display', 'flex');
+  if (dblclickHintTimer) {
+    clearTimeout(dblclickHintTimer);
+  }
+  dblclickHintTimer = setTimeout(function () {
+    $hint.css('display', 'none');
+  }, 5000);
+}
+
+$(function () {
+  $('#geoinaoDblclickHintClose').on('click', function (e) {
+    e.preventDefault();
+    if (dblclickHintTimer) {
+      clearTimeout(dblclickHintTimer);
+    }
+    $('#geoinaoDblclickHint').css('display', 'none');
+    try {
+      window.localStorage.setItem('geoinao_dblclick_hint_hidden', '1');
+    } catch (e) { /* ignore */ }
+  });
+});
+
+/** interrogation des délimitations : au double-clic (et non plus au clic simple) */
+map.on("dblclick", mapOnClick);
+
+/** au clic simple, on affiche l'encart d'information sur le double-clic */
+map.on("singleclick", showDblclickHint);
 
 
 /* ==========================================================================
@@ -196,7 +253,8 @@ var draw = new ol.interaction.Draw({
 
 
 function addInteraction() {
-  map.un("singleclick", mapOnClick);
+  map.un("dblclick", mapOnClick);
+  map.un("singleclick", showDblclickHint);
 
   createHelpTooltip();
   createMeasureTooltip();
@@ -206,7 +264,8 @@ function addInteraction() {
   // la finalisation se fait au double-clic (comportement natif ol.interaction.Draw)
   draw.on('drawstart',
     function (evt) {
-      map.un("singleclick", mapOnClick);
+      map.un("dblclick", mapOnClick);
+      map.un("singleclick", showDblclickHint);
       // set sketch
       sketch = evt.feature;
     }, this);
@@ -312,7 +371,8 @@ function supprimeurOnclick(evt) {
   map.getViewport().style.cursor = '';
   $(".tooltip-static").detach();
 
-  map.on("singleclick", mapOnClick);
+  map.on("dblclick", mapOnClick);
+  map.on("singleclick", showDblclickHint);
   compteur = false;
   $("#listappel").css("display", "none");
 }
@@ -326,7 +386,8 @@ function mesureurOnclick(evt) {
     map.removeOverlay(helpTooltip);
     map.removeInteraction(draw);
     map.getViewport().style.cursor = '';
-    map.on("singleclick", mapOnClick);
+    map.on("dblclick", mapOnClick);
+    map.on("singleclick", showDblclickHint);
 
   }
   compteur = !compteur;

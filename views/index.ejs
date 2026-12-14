@@ -1,3 +1,49 @@
+<!-- encart d'information "double-clic" : affiché en haut de la carte au clic simple -->
+<style>
+    #geoinaoDblclickHint {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 2500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        max-width: calc(100% - 24px);
+        padding: 8px 14px;
+        background: rgba(255, 255, 255, 0.92);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 20px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        font-size: 12.5px;
+        color: #2f4050;
+        white-space: nowrap;
+    }
+
+    #geoinaoDblclickHint .fa-info-circle {
+        color: #1c84c6;
+    }
+
+    #geoinaoDblclickHint span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #geoinaoDblclickHint a {
+        color: #676a6c;
+        text-decoration: none;
+        padding: 2px 4px;
+        border-radius: 6px;
+    }
+
+    #geoinaoDblclickHint a:hover {
+        color: #ed5565;
+        background: rgba(0, 0, 0, 0.06);
+    }
+</style>
+
 <!-- Page principale de l'application, on inclut ici l'entete et le pied, c'est également ici qu'on déclare la carte -->
 
 <%- include('partials/head') %>
@@ -7,6 +53,15 @@
     <!--wrapper wrapper-content-->
     <div id="map" class="row">
 
+        <!-- encart d'information : rappelle, au clic simple sur la carte,
+             que le double-clic analyse les délimitations présentes à un endroit -->
+        <div id="geoinaoDblclickHint" style="display: none;">
+            <i class="fa fa-info-circle"></i>
+            <span>Double-cliquez à un endroit pour analyser les délimitations présentes à cet endroit.</span>
+            <a href="#" id="geoinaoDblclickHintClose" title="Ne plus afficher">
+                <i class="fa fa-times"></i>
+            </a>
+        </div>
 
     </div>
 
