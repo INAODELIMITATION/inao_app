@@ -138,13 +138,30 @@ function coucheAppellationParams(data, color) {
 
 /**
  * @function chipStyle
- * @description style commun des "chips" d'aire (pastille compacte une ligne)
+ * @description style commun des "chips" d'aire (pastille compacte une ligne).
+ * La chip entière est cliquable (bascule d'affichage de l'aire).
  * @returns {string} attributs style
  */
 function chipStyle() {
     return 'display: inline-flex; align-items: center; gap: 4px; background: #f3f3f4;' +
         ' border-radius: 12px; padding: 2px 8px 2px 4px; font-size: 11px; color: #676a6c;' +
-        ' line-height: 1.4; white-space: nowrap;';
+        ' line-height: 1.4; white-space: nowrap; cursor: pointer; user-select: none;';
+}
+
+/**
+ * @function bindChip
+ * @description rend toute la chip cliquable (pas seulement l'icône œil) :
+ * un clic n'importe où sur la pastille bascule l'affichage de l'aire.
+ * @param {number} id_aire id de la zone
+ * @param {string} eyeId id de l'ancre contenant l'icône œil
+ * @param {string} fa préfixe de l'icône œil
+ * @param {string} layerPrefix préfixe du nom de couche
+ */
+function bindChip(id_aire, eyeId, fa, layerPrefix) {
+    $("#" + eyeId).parent('span').on('click', function (e) {
+        e.preventDefault();
+        layerVisibilitySwitcher(id_aire, fa, layerPrefix);
+    });
 }
 
 /**
@@ -153,7 +170,7 @@ function chipStyle() {
  * @param {String} typeAire libellé court (Aire géo, Parcellaire, API/ZPI)
  */
 function rowInexistant(typeAire) {
-    return '<span style="' + chipStyle() + ' color: #c0392b; background: #fdf7f6;">' +
+    return '<span style="' + chipStyle() + ' color: #c0392b; background: #fdf7f6; cursor: default;">' +
         ' <a style="color: #c0392b; padding: 1px; cursor: default;"><i class="fa fa-ban"></i></a>' +
         ' ' + typeAire +
         '</span>';
@@ -161,12 +178,12 @@ function rowInexistant(typeAire) {
 
 /**
  * @function airegeoRow
- * @description chip de l'aire géographique : seul le bouton œil est propre à l'aire
+ * @description chip de l'aire géographique (cliquable sur toute la pastille)
  * @param {number} id_aire 
  */
 function airegeoRow(id_aire) {
-    return '<span style="' + chipStyle() + '">' +
-        ' <a href="#" id="visGeo' + id_aire + '" title="Afficher / masquer l\'aire géographique"' +
+    return '<span style="' + chipStyle() + '" title="Afficher / masquer l\'aire géographique">' +
+        ' <a href="#" id="visGeo' + id_aire + '"' +
         ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
         ' <i id="fageo' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
         ' </a>' +
@@ -176,12 +193,12 @@ function airegeoRow(id_aire) {
 
 /**
  * @function aireAPIRow
- * @description chip de l'aire API/ZPI : seul le bouton œil est propre à l'aire
+ * @description chip de l'aire API/ZPI (cliquable sur toute la pastille)
  * @param {number} id_aire 
  */
 function aireAPIRow(id_aire) {
-    return '<span style="' + chipStyle() + '">' +
-        ' <a href="#" id="visApi' + id_aire + '" title="Afficher / masquer l\'aire API/ZPI"' +
+    return '<span style="' + chipStyle() + '" title="Afficher / masquer l\'aire API/ZPI">' +
+        ' <a href="#" id="visApi' + id_aire + '"' +
         ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
         ' <i id="faapi' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
         ' </a>' +
@@ -191,12 +208,12 @@ function aireAPIRow(id_aire) {
 
 /**
  * @function airePaRow
- * @description chip de l'aire parcellaire : seul le bouton œil est propre à l'aire
+ * @description chip de l'aire parcellaire (cliquable sur toute la pastille)
  * @param {number} id_aire 
  */
 function airePaRow(id_aire) {
-    return '<span style="' + chipStyle() + '">' +
-        ' <a href="#" id="visPar' + id_aire + '" title="Afficher / masquer l\'aire parcellaire"' +
+    return '<span style="' + chipStyle() + '" title="Afficher / masquer l\'aire parcellaire">' +
+        ' <a href="#" id="visPar' + id_aire + '"' +
         ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
         ' <i id="fa' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
         ' </a>' +
@@ -215,10 +232,7 @@ function aireParcParams(data, color) {
     $("#options" + data.id_aire).append(
         '' + airePaRow(data.id_aire)
     );
-    $("#visPar" + data.id_aire).on('click', (e) => {
-        e.preventDefault();
-        layerVisibilitySwitcher(data.id_aire, 'fa', 'airePar');
-    });
+    bindChip(data.id_aire, 'visPar' + data.id_aire, 'fa', 'airePar');
 }
 
 /**
@@ -232,10 +246,7 @@ function airegeoParams(id_aire, color) {
     $("#options" + id_aire).prepend(
         '' + airegeoRow(id_aire)
     );
-    $("#visGeo" + id_aire).on('click', (e) => {
-        e.preventDefault();
-        layerVisibilitySwitcher(id_aire, 'fageo', 'geo');
-    });
+    bindChip(id_aire, 'visGeo' + id_aire, 'fageo', 'geo');
 }
 
 /**
@@ -249,17 +260,14 @@ function aireAPIParams(id_aire, color) {
     $("#options" + id_aire).append(
         '' + aireAPIRow(id_aire)
     );
-    $("#visApi" + id_aire).on('click', (e) => {
-        e.preventDefault();
-        layerVisibilitySwitcher(id_aire, 'faapi', 'api');
-    });
+    bindChip(id_aire, 'visApi' + id_aire, 'faapi', 'api');
 }
 
 /**
  * @function layerVisibilitySwitcher
  * @author Jean Roger NIGOUMI Guiala
  * @description Modifie la visibilité d'une couche.
- * La chip de l'aire est foncee quand l'aire est affichée,
+ * La chip de l'aire est foncée quand l'aire est affichée,
  * éclaircie (atténuée) quand elle est masquée.
  * @param {number} id 
  * @param {string} fa 
