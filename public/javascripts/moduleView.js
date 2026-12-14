@@ -26,26 +26,44 @@ function showMapButtons() {
 }
 
 /**
+/**
+ * @function resetSearchPanel
+ * @description réinitialise la boîte de recherche avancée : sélecteur
+ * remis sur « Rechercher par… », formulaire vidé, résultats effacés.
+ * Appelée à chaque fermeture du panneau.
+ */
+function resetSearchPanel() {
+    $("#searchChooser").val('empty');
+    $("#formloader").empty();
+    $("#resultat").hide();
+    $("#resultatable").empty();
+}
+
+/**
  * @function hidePopup
  * @author Jean Roger NIGOUMI Guiala
  * @description masque la fenetre de recherche avancée (parcelle et commune)
+ * et la réinitialise pour la prochaine ouverture
  */
 function hidePopup() {
     $("#AutreRecherche").on('click', () => {
         $("#popup").toggle();
-
-      
-
+        /* refermé : on réinitialise la recherche pour la prochaine ouverture */
+        if (!$("#popup").is(":visible")) {
+            resetSearchPanel();
+        }
     });
 
     $("#hideAutreRecherche").on('click', () => {
         $("#popup").css("display", "none");
+        resetSearchPanel();
     });
 
     /* fermeture au clavier : touche Échap (comportement "panneau macOS") */
     $(document).on('keydown', (e) => {
         if (e.key === 'Escape') {
             $("#popup").css("display", "none");
+            resetSearchPanel();
         }
     });
 }
