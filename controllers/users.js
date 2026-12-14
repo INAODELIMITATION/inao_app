@@ -1,6 +1,6 @@
 /**
  * @file controlleur pour les utilisateurs
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author JEAN ROGER NIGOUMI GUIALA
  *@version 1.0.0
  */
 
@@ -8,7 +8,7 @@ const User = require('../models').t_user;
 const csv = require("csvtojson");
 
 const Sequelize = require('sequelize');
-const bcrypt = require('bcrypt-nodejs');
+const bcrypt = require('bcryptjs');
 var env = process.env.NODE_ENV || 'development';
 var config = require(__dirname + '/../config/config.json')[env];
 var sequelize = new Sequelize(config.database, config.username, config.password, config);
@@ -33,7 +33,8 @@ function setTimeconnect(user) {
 
 function makeHash(password, callback) {
 
-    bcrypt.hash(password, null, null, (err, hash) => {
+    // bcryptjs : coût (salt rounds) explicite, obligatoire
+    bcrypt.hash(password, 10, (err, hash) => {
 
         callback(hash);
 

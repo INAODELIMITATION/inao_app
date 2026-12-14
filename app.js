@@ -6,15 +6,15 @@ var logger = require('morgan');
 var session = require('express-session');
 var compression = require('compression');
 var minify = require('express-minify');
+var Terser = require('terser');
 var indexRouter = require('./routes/index');
 var usersRouter = require('./routes/users');
-var uglifyES = require('uglify-es');
 
 var app = express();
 app.use(compression());
-/**Pour réduire les fichiers  */
+/**Pour réduire les fichiers : terser remplace uglify-es (abandonné), API compatible via minify_sync */
 app.use(minify({
-  uglifyJsModule:uglifyES,
+  uglifyJsModule: { minify: Terser.minify_sync },
 }));
 // view engine setup
 app.set('views', path.join(__dirname, 'views'));
