@@ -1,4 +1,62 @@
 <!-- Pied de page, contient le pied de page, la déclaration des fichiers JS et l'appel des modals -->
+
+<!-- Sidebar de droite : toujours ouverte par défaut, dockée contre le bord droit,
+     poignée #geoinaoSidebarToggle pour la rabattre / la rouvrir.
+     Styles forcés (!important) pour prévaloir sur le thème inspinia. -->
+<style>
+    #right-sidebar {
+        position: fixed !important;
+        top: 60px !important;
+        bottom: 0 !important;
+        right: 0 !important;
+        left: auto !important;
+        width: 300px !important;
+        max-width: 85vw !important;
+        margin: 0 !important;
+        z-index: 999 !important;
+        display: block !important;
+        background: #f3f3f4;
+        border-left: 1px solid #e7eaec;
+        box-shadow: -2px 0 6px rgba(0, 0, 0, 0.1);
+        transform: none;
+        transition: transform 0.3s ease;
+    }
+
+    /* état rabattu : la sidebar glisse hors écran vers la droite */
+    #right-sidebar.geoinao-closed {
+        transform: translateX(105%);
+    }
+
+    #right-sidebar .sidebar-container {
+        height: 100% !important;
+        overflow-y: auto;
+    }
+
+    /* poignée de repli collée au bord droit de l'écran ;
+       positionnée dynamiquement par le script (bord de la sidebar quand ouverte) */
+    #geoinaoSidebarToggle {
+        position: fixed;
+        top: 50%;
+        right: 0;
+        margin-top: -22px;
+        z-index: 1000;
+        width: 22px;
+        height: 44px;
+        padding: 0;
+        border: 1px solid #e7eaec;
+        border-right: none;
+        border-radius: 4px 0 0 4px;
+        background: #f3f3f4;
+        color: #676a6c;
+        cursor: pointer;
+        outline: none;
+    }
+
+    #geoinaoSidebarToggle:hover {
+        background: #e7eaec;
+    }
+</style>
+
 <div class="footer">
     <div class="pull-right">
         <strong>sources :</strong>
@@ -90,6 +148,11 @@
 
 </div>
 
+<!-- Poignée pour rabattre / rouvrir la sidebar des couches -->
+<button id="geoinaoSidebarToggle" type="button" title="Afficher / masquer le panneau des couches" aria-label="Afficher ou masquer le panneau des couches">
+    <i class="fa fa-chevron-right" id="geoinaoSidebarToggleIcon"></i>
+</button>
+
 
 
 <!-- Mainly scripts -->
@@ -149,6 +212,58 @@
     $(function() {
         toastr.warning('Bienvenue sur <b>GeoInao !</b>', 'Plateforme de visualisation des aires de Production');
    });
+</script>
+
+<script type="text/javascript">
+    /**
+     * Sidebar des couches : ouverte par défaut, dockée à droite,
+     * rabattable via la poignée #geoinaoSidebarToggle.
+     * L'état (ouvert/rabattu) est mémorisé dans le navigateur.
+     */
+    $(function () {
+        var SIDEBAR_WIDTH = 300;
+        var STORAGE_KEY = 'geoinao_sidebar_open';
+        var $sidebar = $('#right-sidebar');
+        var $toggle = $('#geoinaoSidebarToggle');
+        var $icon = $('#geoinaoSidebarToggleIcon');
+
+        /** applique l'état ouvert/rabattu et place la poignée */
+        function setSidebarOpen(open) {
+            $sidebar.toggleClass('geoinao-closed', !open);
+            $toggle.css('right', open ? SIDEBAR_WIDTH + 'px' : '0');
+            $icon.removeClass('fa-chevron-right fa-chevron-left')
+                 .addClass(open ? 'fa-chevron-right' : 'fa-chevron-left');
+            try {
+                window.localStorage.setItem(STORAGE_KEY, open ? '1' : '0');
+            } catch (e) { /* stockage indisponible : on ignore */ }
+            /* la carte doit recalculer sa taille une fois la transition terminée */
+            setTimeout(function () {
+                if (typeof map !== 'undefined' && map && map.updateSize) {
+                    map.updateSize();
+                }
+            }, 350);
+        }
+
+        $toggle.on('click', function () {
+            setSidebarOpen($sidebar.hasClass('geoinao-closed'));
+        });
+
+        /* l'ancien bouton du menu (icône "tasks") pilote désormais la même poignée,
+           sans déclencher le comportement interne du thème */
+        $(document).on('click', '#sidebarmenu, .right-sidebar-toggle.navbar-toggle', function (e) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            setSidebarOpen($sidebar.hasClass('geoinao-closed'));
+        });
+
+        /* état initial : ouvert par défaut au premier chargement,
+           puis état mémorisé par l'utilisateur */
+        var memo = null;
+        try {
+            memo = window.localStorage.getItem(STORAGE_KEY);
+        } catch (e) { /* ignore */ }
+        setSidebarOpen(memo === null ? true : memo === '1');
+    });
 </script>
 
 
