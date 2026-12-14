@@ -14,7 +14,14 @@ app.set('trust proxy', 1);
 
 app.use(compression());
 // en-têtes de sécurité ; CSP désactivée car l'app charge des ressources externes (CDN fontawesome, toastr)
-app.use(helmet({ contentSecurityPolicy: false }));
+// referrerPolicy explicite : strict-origin-when-cross-origin envoie l'origine aux services tiers
+// (exigé par la politique des tuiles OSM : https://operations.osmfoundation.org/policies/tiles/)
+// et reste protecteur (pas de chemin ni de query string divulgués).
+// Ne pas utiliser no-referrer : les serveurs de tuiles OSM bloquent les requêtes sans Referer.
+app.use(helmet({
+    contentSecurityPolicy: false,
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" }
+}));
 
 // view engine setup
 app.set('views', path.join(__dirname, 'views'));
