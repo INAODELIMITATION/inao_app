@@ -44,28 +44,41 @@
         overflow-y: auto;
     }
 
-    /* poignée de repli collée au bord droit de l'écran ;
-       positionnée dynamiquement par le script (bord du panneau quand ouvert) */
+    /* poignée de repli : barre verticale pleine hauteur, fine et discrète
+       mais bien repérable (léger dégradé + chevron centré).
+       Positionnée dynamiquement par le script (bord du panneau quand ouvert) */
     #geoinaoSidebarToggle {
         position: fixed;
-        top: 50%;
+        top: 0;
         right: 0;
-        margin-top: -22px;
+        margin-top: 0;
         z-index: 1000;
-        width: 22px;
-        height: 44px;
+        width: 16px;
+        height: 100vh;
         padding: 0;
-        border: 1px solid #e7eaec;
-        border-right: none;
-        border-radius: 4px 0 0 4px;
-        background: #f3f3f4;
+        border: none;
+        border-left: 1px solid #e7eaec;
+        border-radius: 0;
+        background: linear-gradient(to right, #f3f3f4 0%, #e7eaec 100%);
         color: #676a6c;
         cursor: pointer;
         outline: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s ease, color 0.2s ease, width 0.2s ease;
     }
 
-    #geoinaoSidebarToggle:hover {
-        background: #e7eaec;
+    #geoinaoSidebarToggle:hover,
+    #geoinaoSidebarToggle:focus {
+        background: linear-gradient(to right, #e7eaec 0%, #d8dce0 100%);
+        color: #1c84c6;
+        width: 22px;
+    }
+
+    #geoinaoSidebarToggle .fa {
+        font-size: 12px;
+        text-shadow: 0 0 2px rgba(255, 255, 255, 0.9);
     }
 </style>
 
@@ -124,7 +137,6 @@
                 </div>
             </div>
             
-
             <!--debut onglet Params-->
             <div id="tab-3" class="tab-pane">
 
@@ -137,7 +149,7 @@
               
                     <div  id="coucheIGN">
                        
-        
+       
                     </div>
               
                
@@ -193,7 +205,6 @@
 <script src="/javascripts/plugins/typeahead.js"></script>
 
 
-
 <!-- Sweet alert -->
 <script src="/javascripts/plugins/sweetalert.min.js"></script>
 
@@ -213,7 +224,6 @@
 
 <script src="/javascripts/modulesplugins.js"></script>
 <script src="/javascripts/moduleView.js"></script>
-
 
 
 
@@ -278,7 +288,6 @@
 
 
 </body>
-
 
 
 </html>
