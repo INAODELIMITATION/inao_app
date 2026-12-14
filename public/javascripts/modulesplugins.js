@@ -38,9 +38,16 @@ function initialisation() {
     try {
         //setIgnLayer('https://wxs.ign.fr/cartes/geoportail/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
         setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
-        setIgnLayer('https://wxs.ign.fr/e8jtt8d9vd9bi15uy3g56jx3/geoportail/wmts?SERVICE=WMTS&REQUEST=GetCapabilities','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
-        setIgnLayer('https://data.geopf.fr/wmts','HR.ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho 20cm', false);
-        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELS', 0.4, 'BD Parcellaire IGN', true);
+        /**
+         * SCAN 25 (accès restreint) : les anciennes adresses wxs.ign.fr ne répondent
+         * plus depuis la bascule Géoplateforme. Pour le réactiver : créer une clé
+         * HASH sur cartes.gouv.fr (compte Géoplateforme INAO) puis utiliser
+         * https://data.geopf.fr/private/wmts?...&apikey=[CLE_HASH]
+         * Exemple (à décommenter avec votre clé) :
+         * setIgnLayer('https://data.geopf.fr/private/wmts?apikey=[CLE_HASH]','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
+         */
+        setIgnLayer('https://data.geopf.fr/wmts','ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho', false);
+        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', true);
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 0.7, 'PCI Vecteur', false);
         setIgnLayer('https://data.geopf.fr/wmts','LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', 0.7, 'Limites Administratives', true);
         //e8jtt8d9vd9bi15uy3g56jx3
@@ -113,8 +120,8 @@ function fail() {
 function checkformat(name) {
     let format;
     switch (name) {
-        case "CADASTRALPARCELS.PARCELS": { format= "image/png"; break;}
-        case "HR.ORTHOIMAGERY.ORTHOPHOTOS": { format= "image/jpeg"; break;}
+        case "CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE": { format= "image/png"; break;}
+        case "ORTHOIMAGERY.ORTHOPHOTOS": { format= "image/jpeg"; break;}
         case "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2": { format= "image/png"; break;}
         case "CADASTRALPARCELS.PARCELLAIRE_EXPRESS": { format= "image/png"; break;}
         case "LIMITES_ADMINISTRATIVES_EXPRESS.LATEST": { format= "image/png"; break;}
