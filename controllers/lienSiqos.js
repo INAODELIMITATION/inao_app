@@ -4,12 +4,10 @@
  * @version 1.0.0
  */
 
-const lienSiqo = require('../models').v_siqo_lien;
-const Sequelize = require('sequelize');
-const Op = Sequelize.Op;
-var env = process.env.NODE_ENV || 'development';
-var config = require(__dirname + '/../config/config.json')[env];
-var sequelize = new Sequelize(config.database, config.username, config.password, config);
+const db = require('../models');
+const lienSiqo = db.v_siqo_lien;
+const Sequelize = db.Sequelize;
+const log = require('debug')('inao:siqo');
 
 module.exports = {
 

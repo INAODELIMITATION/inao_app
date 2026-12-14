@@ -4,13 +4,10 @@
  * @version 1.0.0
  */
 
-const Request = require('../models').t_request;
-const User = require('../models').t_user;
-const Sequelize = require('sequelize');
-const Op = Sequelize.Op;
-var env = process.env.NODE_ENV || 'development';
-var config = require(__dirname + '/../config/config.json')[env];
-var sequelize = new Sequelize(config.database, config.username, config.password, config);
+const db = require('../models');
+const Request = db.t_request;
+const User = db.t_user;
+const log = require('debug')('inao:requests');
 
 module.exports = {
 
@@ -22,7 +19,7 @@ module.exports = {
      * @param {*} res 
      */
     createRequest(req,res){
-        console.log("debut fonction ajout requete");
+        log('createRequest id_aire=%s', req.params.id_aire);
         User
         .findOrCreate({ where: { login: 'public' }, defaults: { login: 'public', mdp: '' } })
         .then(([publicUser]) => {

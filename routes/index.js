@@ -27,7 +27,12 @@ router.get('/', function (req, res) {
 router.route('/search')
   .post(lbl_AireController.findLibelle);
 
-  /**route pour recupérer l'aire géo */
+  /**healthcheck pour l'orchestration docker (probe / monitoring) */
+router.get('/health', function (req, res) {
+  res.status(200).send({ status: 'ok' });
+});
+
+/**route pour recupérer l'aire géo */
 router.route('/zone/aire_geo/:id_aire')
   .get(zonesController.getAire);
 
@@ -39,6 +44,10 @@ router.route('/aire_geo/:id_aire')
 router.route('/zone/aire_parcellaire/:id_aire')
   .get(zonesController.getParcellaire);
 
+
+/**surface officielle de l'aire parcellaire, calcul PostGIS (EPSG:2154, mètres) */
+router.route('/surface/:id_aire')
+  .get(zonesController.getSurface);
 
 /**extend de l'aire parcellaire */
 router.get('/getExtendParcellaire/:id_aire', zonesController.getExtend);

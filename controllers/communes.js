@@ -5,17 +5,15 @@
  * @description controlleur pour les aire géographique
  */
 
-const Commune = require('../models').commune;
-const Sequelize = require('sequelize');
+const db = require('../models');
+const Commune = db.commune;
+const Sequelize = db.Sequelize;
 const Op = Sequelize.Op;
-var env = process.env.NODE_ENV || 'development';
-var config = require(__dirname + '/../config/config.json')[env];
-var sequelize = new Sequelize(config.database, config.username, config.password, config);
-var sess;
+const log = require('debug')('inao:communes');
 
 module.exports = {
     fetchCommunes(req, res) {
-        console.log("debut méthode findCommunes");
+        log('fetchCommunes %s', req.body.commune);
         return Commune
             .findAll({
                 raw: true,
@@ -35,14 +33,13 @@ module.exports = {
                         message: 'communes pas trouvé',
                     });
                 }
-                console.log("success");
                 return res.status(200).send(JSON.stringify(communes));
 
             })
             .catch(error => res.status(400).send(error));
     },
     getCommune(req, res) {
-        console.log("debut méthode fetch commune");
+        log('getCommune %s', req.params.insee);
         return Commune
             .findOne({
                 raw: true,

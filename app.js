@@ -3,16 +3,19 @@ var express = require('express');
 var path = require('path');
 var logger = require('morgan');
 var compression = require('compression');
-var minify = require('express-minify');
-var Terser = require('terser');
+var helmet = require('helmet');
 var indexRouter = require('./routes/index');
 
 var app = express();
+
+// derrière nginx-proxy (docker) : indiquer la confiance au proxy
+// pour que req.ip / req.protocol lisent X-Forwarded-*
+app.set('trust proxy', 1);
+
 app.use(compression());
-/**Pour réduire les fichiers : terser remplace uglify-es (abandonné), API compatible via minify_sync */
-app.use(minify({
-  uglifyJsModule: { minify: Terser.minify_sync },
-}));
+// en-têtes de sécurité ; CSP désactivée car l'app charge des ressources externes (CDN fontawesome, toastr)
+app.use(helmet({ contentSecurityPolicy: false }));
+
 // view engine setup
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
