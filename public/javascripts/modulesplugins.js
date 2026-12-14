@@ -32,14 +32,12 @@
  */
 function initialisation() {
 
-    // Fond OSM retiré : les serveurs de tuiles OSM et OSM-France bloquent
-    // les applications (politique d'usage). Le Plan IGN devient le fond par défaut.
-    // createOSM("opensmap", "OpenstreetMap", true, 1);
+    createOSM("opensmap", "OpenstreetMap", true, 1);
     
  
     try {
         //setIgnLayer('https://wxs.ign.fr/cartes/geoportail/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
-        setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 1, 'Plan IGN', true);
+        setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
         setIgnLayer('https://wxs.ign.fr/e8jtt8d9vd9bi15uy3g56jx3/geoportail/wmts?SERVICE=WMTS&REQUEST=GetCapabilities','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
         setIgnLayer('https://data.geopf.fr/wmts','HR.ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho 20cm', false);
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELS', 0.4, 'BD Parcellaire IGN', true);
@@ -70,15 +68,20 @@ function initialisation() {
  */
 function createOSM(name, libelle, visibility, opacity) {
 
+    /**
+     * Source OSM officielle, conforme a la politique d'utilisation des tuiles OSMF :
+     * https://operations.osmfoundation.org/policies/tiles/
+     * - URL exacte : https://tile.openstreetmap.org/{z}/{x}/{y}.png
+     * - attribution visible "© OpenStreetMap contributors"
+     * - referer envoye par le navigateur (ne pas mettre de Referrer-Policy restrictive)
+     * - cache navigateur respecte (pas de no-cache)
+     */
     map.addLayer(new ol.layer.Tile({
         name: name,
-        // les serveurs de tuiles officiels OSM bloquent les applications
-        // (politique d'usage des serveurs bénévoles) : on utilise le miroir
-        // OSM-France avec une attribution conforme.
-        source: new ol.source.XYZ({
-            url: 'https://tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
-            attributions: 'données © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributeurs, rendu <a href="https://www.openstreetmap.fr">OSM-France</a>',
-            maxZoom: 20
+        source: new ol.source.OSM({
+            url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            attributions: "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors",
+            crossOrigin: "anonymous"
         }),
         opacity: opacity,
         visible: visibility
@@ -1009,52 +1012,22 @@ function makepositionTable(tab) {
  * @description liste des appellations à un endroit
  * @param {Array} coordinate  coordonnée de l'endroit cliqué
  */
-/**
- * @function makeAppelList
- * @description après un clic sur la carte : propose à l'utilisateur
- * d'interroger les aires parcellaires ou les aires géographiques.
- * @param {Array} coordinate coordonnée de l'endroit cliqué
- */
-var lastClickCoordinate = null;
-
 function makeAppelList(coordinate) {
-    lastClickCoordinate = coordinate;
-    $("#listContent").empty();
-    $("#listContent").append(
-        '<li class="text-muted"><em>Choisissez le type d\'aires à interroger :</em></li>'
-    );
-    $("#listappel").show();
-}
 
-/**
- * @function loadAiresByType
- * @description interroge les aires du type choisi (ST_INTERSECTS au clic)
- * et les propose ; un clic sur une aire l'ajoute aux couches.
- * @param {number} type_zone 1 = aire géographique, 2 = aire parcellaire
- */
-function loadAiresByType(type_zone) {
-    if (!lastClickCoordinate) return;
     $("#listContent").empty();
-    $("#listappel").show();
-    $("#listContent").append('<li><em>Recherche en cours…</em></li>');
+    $("#listappel").hide();
+
 
     $.ajax({
-        url: "listAires/" + type_zone + "/" + lastClickCoordinate[0] + "/" + lastClickCoordinate[1],
+        url: "listAppel/" + coordinate[0] + "/" + coordinate[1],
         dataType: "json",
         type: "GET",
         success: (data) => {
-            $("#listContent").empty();
-            if (!data || data.length === 0) {
-                $("#listContent").append(
-                    '<li class="text-muted"><em>Aucune aire ' +
-                    (type_zone == 2 ? 'parcellaire' : 'géographique') +
-                    ' à cet endroit.</em></li>'
-                );
-                return;
-            }
+
             data.forEach(element => {
                 $("#listContent").append(
                     '<li><a id="appel' + element.id_aire + '">' + element.lbl_aire + '</a></li>'
+
                 );
                 $("#appel" + element.id_aire).on('click', () => {
                     try {
@@ -1065,12 +1038,9 @@ function loadAiresByType(type_zone) {
                     }
                 });
             });
-        },
-        error: () => {
-            $("#listContent").empty();
-            $("#listContent").append(
-                '<li class="text-danger"><em>Erreur lors de l\'interrogation, réessayez.</em></li>'
-            );
+
+
+            $("#listappel").show();
         }
     });
 }
