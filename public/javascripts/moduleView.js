@@ -46,40 +46,49 @@ function hidePopup() {
 
 /**
  * @function createAppelationRow
- * @author Jean Roger NIGOUMI Guiala
- * @description crée l'encart d'une appellation chargée, avec une apparence moderne.
- * L'encart prend la couleur de l'appellation (bande latérale + pastille).
- * Boutons communs au groupe : couleur (pinceau) et zoom (repère).
- * Le bouton info est commenté (liens SIQOS hors service).
- * Seul le bouton œil (visibilité) reste propre à chaque aire.
+ * @description crée l'encart compact d'une appellation chargée.
+ *
+ * Design : carte plate sur une seule ligne dense
+ *   [pastille couleur] Nom de l'appellation .......... [pinceau] [zoom] [corbeille]
+ *   puis une rangée de "chips" (une par type d'aire), chaque chip portant
+ *   son propre bouton œil (visibilité).
+ * La couleur est propre à l'appellation (pastille + bordure gauche),
+ * le pinceau recolore toutes les aires du groupe, le zoom cadre l'aire géo.
+ * Le bouton info reste commenté (liens SIQOS hors service).
+ *
  * @param {Object} data id et libellé de l'appellation
  * @param {string} color couleur (hexadécimal) affectée à l'appellation
  */
 function createAppelationRow(data, color) {
     $("#couches").prepend(
-        '<li class="success-element geoinao-card" id="couche' + data.id_aire + '"' +
-        ' style="border-left: 5px solid ' + color + '; border-radius: 4px; margin: 0 0 10px 0; padding: 10px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.08); list-style: none;">' +
-        '<div style="display: flex; align-items: center; justify-content: space-between;">' +
-        '<h3 style="margin: 0; font-size: 14px; font-weight: 600; color: #676a6c; line-height: 1.3;">' + data.lbl_aire + '</h3>' +
-        '<span title="couleur de l\'appellation" style="flex: none; width: 12px; height: 12px; border-radius: 50%; display: inline-block; background: ' + color + '; border: 1px solid rgba(0,0,0,0.15);"></span>' +
-        '</div>' +
+        '<li class="geoinao-card" id="couche' + data.id_aire + '"' +
+        ' style="list-style: none; margin: 0 0 6px 0; padding: 7px 9px 6px 10px; background: #ffffff;' +
+        ' border-radius: 6px; border: 1px solid #e7eaec; border-left: 4px solid ' + color + ';' +
+        ' box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-size: 12px;">' +
+        '<div style="display: flex; align-items: center; gap: 6px;">' +
+        '<span class="geoinao-dot" title="couleur de l\'appellation"' +
+        ' style="flex: none; width: 9px; height: 9px; border-radius: 50%; background: ' + color + '; border: 1px solid rgba(0,0,0,0.12);"></span>' +
+        '<span title="' + data.lbl_aire + '"' +
+        ' style="flex: 1 1 auto; font-weight: 600; color: #2f4050; font-size: 12.5px; line-height: 1.2;' +
+        ' white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' + data.lbl_aire + '</span>' +
         /* bouton info (liens réglementaires hors service) : conservé en commentaire
-        '<a id="lien' + data.id_aire + '" href="#" type="button" class="btn btn-outline btn-xs btn-circle btn-info">' +
-        ' <i class="fa fa-1x fa-info"></i>' +
-        '</a>' +
+        '<a id="lien' + data.id_aire + '" href="#"><i class="fa fa-info"></i></a>' +
         */
-        '<div id="options' + data.id_aire + '" style="margin: 8px 0;">' +
-        '</div>' +
-        '<div class="agile-detail" style="border-top: 1px solid #e7eaec; padding-top: 8px; margin-top: 2px;">' +
-        ' <a href="#" id="cpApp' + data.id_aire + '" class="painter btn btn-xs btn-success" title="Couleur (toutes les aires de l\'appellation)">' +
+        '<a href="#" id="cpApp' + data.id_aire + '" class="painter" title="Couleur (toutes les aires de l\'appellation)"' +
+        ' style="flex: none; color: ' + color + '; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-paint-brush"></i>' +
         ' </a>' +
-        ' <a href="#" id="appZoom' + data.id_aire + '" class="btn btn-xs btn-primary" title="Zoom sur l\'appellation">' +
+        '<a href="#" id="appZoom' + data.id_aire + '" title="Zoom sur l\'aire géographique"' +
+        ' style="flex: none; color: #1c84c6; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
-        ' <a href="#" id="coucheDelete' + data.id_aire + '" class="pull-right btn btn-xs btn-danger" title="Supprimer l\'appellation">' +
+        '<a href="#" id="coucheDelete' + data.id_aire + '" title="Supprimer l\'appellation"' +
+        ' style="flex: none; color: #ed5565; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-trash"></i>' +
         ' </a>' +
+        '</div>' +
+        '<div id="options' + data.id_aire + '"' +
+        ' style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">' +
         '</div>' +
         ' </li>'
     );
@@ -87,10 +96,9 @@ function createAppelationRow(data, color) {
 }
 
 /**
- * @author Jean Roger NIGOUMI Guiala
  * @function coucheAppellationParams
- * @description parametre jquery pour l'interaction avec les fonctions au click.
- * Boutons communs au groupe : couleur et zoom.
+ * @description interactions de l'encart appellation.
+ * Boutons communs au groupe : couleur (pinceau) et zoom (repère).
  * @param {Object} data 
  * @param {string} color couleur (hexadécimal) de l'appellation
  */
@@ -109,16 +117,16 @@ function coucheAppellationParams(data, color) {
     */
 
     /** couleur commune à toutes les aires de l'appellation */
-    $('#cpApp' + data.id_aire).css({ 'background-color': color });
     $('#cpApp' + data.id_aire + '').colorpicker().on('changeColor', function (e) {
-        changeAppellationColor(data.id_aire, e.color.toString('hex'), e.color.toString('rgba'));
-        $('#cpApp' + data.id_aire).css({ 'background-color': e.color.toString('hex') });
-        /** l'encart prend la nouvelle couleur */
-        $('#couche' + data.id_aire).css({ 'border-left-color': e.color.toString('hex') });
-        $('#couche' + data.id_aire).find('span[title="couleur de l\'appellation"]').css({ 'background': e.color.toString('hex') });
+        let hex = e.color.toString('hex');
+        changeAppellationColor(data.id_aire, hex, e.color.toString('rgba'));
+        /** l'encart prend la nouvelle couleur : bordure, pastille, pinceau */
+        $('#couche' + data.id_aire).css({ 'border-left-color': hex });
+        $('#couche' + data.id_aire).find('.geoinao-dot').css({ 'background': hex });
+        $('#cpApp' + data.id_aire).css({ 'color': hex });
     });
 
-    /** zoom commun : étendue globale de l'appellation */
+    /** zoom : recentre sur l'aire géographique uniquement */
     $("#appZoom" + data.id_aire).on('click', () => {
         zoomAppellationGroup(data.id_aire);
     });
@@ -129,75 +137,77 @@ function coucheAppellationParams(data, color) {
 }
 
 /**
+ * @function chipStyle
+ * @description style commun des "chips" d'aire (pastille compacte une ligne)
+ * @returns {string} attributs style
+ */
+function chipStyle() {
+    return 'display: inline-flex; align-items: center; gap: 4px; background: #f3f3f4;' +
+        ' border-radius: 12px; padding: 2px 8px 2px 4px; font-size: 11px; color: #676a6c;' +
+        ' line-height: 1.4; white-space: nowrap;';
+}
+
+/**
  * @function rowInexistant
- *  @author Jean Roger NIGOUMI Guiala
- * @description Notifie que le type d'aire recherché n'existe pas
- * @param {String} typeAire //aire geographique, parcellaire ou API/ZPI
+ * @description chip "absente" pour un type d'aire inexistant
+ * @param {String} typeAire libellé court (Aire géo, Parcellaire, API/ZPI)
  */
 function rowInexistant(typeAire) {
-    return "<span><strong>" + typeAire + ":&nbsp; </strong><span class='badge badge-danger'> Absente</span><br><br>";
+    return '<span style="' + chipStyle() + ' color: #c0392b; background: #fdf7f6;">' +
+        ' <a style="color: #c0392b; padding: 1px; cursor: default;"><i class="fa fa-ban"></i></a>' +
+        ' ' + typeAire +
+        '</span>';
 }
 
 /**
  * @function airegeoRow
- * @author Jean Roger NIGOUMI Guiala
- * @description crée une ligne pour l'aire geographique : seul le bouton œil
- * (visibilité) est propre à chaque aire
+ * @description chip de l'aire géographique : seul le bouton œil est propre à l'aire
  * @param {number} id_aire 
  */
 function airegeoRow(id_aire) {
-    let a =
-        '<span><strong>Aire géographique:&nbsp;</strong>' +
-        ' <a  href="#" class=" btn btn-xs btn-white" id="visGeo' + id_aire + '" title="Afficher / masquer l\'aire géographique">' +
+    return '<span style="' + chipStyle() + '">' +
+        ' <a href="#" id="visGeo' + id_aire + '" title="Afficher / masquer l\'aire géographique"' +
+        ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
         ' <i id="fageo' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
         ' </a>' +
-        '</span><br><br>';
-
-
-    return a;
+        ' Aire géo' +
+        '</span>';
 }
 
 /**
  * @function aireAPIRow
- * @description crée une ligne pour l'aire API/ZPI : seul le bouton œil
- * (visibilité) est propre à chaque aire
+ * @description chip de l'aire API/ZPI : seul le bouton œil est propre à l'aire
  * @param {number} id_aire 
  */
 function aireAPIRow(id_aire) {
-    let a =
-        '<span><strong>API/ZPI:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</strong>' +
-        ' <a  href="#" class=" btn btn-xs btn-white" id="visApi' + id_aire + '" title="Afficher / masquer l\'aire API/ZPI">' +
+    return '<span style="' + chipStyle() + '">' +
+        ' <a href="#" id="visApi' + id_aire + '" title="Afficher / masquer l\'aire API/ZPI"' +
+        ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
         ' <i id="faapi' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
         ' </a>' +
-        '</span><br><br>';
-
-
-    return a;
+        ' API/ZPI' +
+        '</span>';
 }
 
 /**
  * @function airePaRow
- * @author Jean Roger NIGOUMI Guiala
- * @description crée une ligne pour l'aire parcellaire : seul le bouton œil
- * (visibilité) est propre à chaque aire
+ * @description chip de l'aire parcellaire : seul le bouton œil est propre à l'aire
  * @param {number} id_aire 
  */
 function airePaRow(id_aire) {
-    let message =
-        '<span><strong>Aire parcellaire:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</strong>' +
-        ' <a  href="#" class=" btn btn-xs btn-white" id="visPar' + id_aire + '" title="Afficher / masquer l\'aire parcellaire">' +
+    return '<span style="' + chipStyle() + '">' +
+        ' <a href="#" id="visPar' + id_aire + '" title="Afficher / masquer l\'aire parcellaire"' +
+        ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
         ' <i id="fa' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
         ' </a>' +
-        '</span><br><br>';
-
-    return message;
+        ' Parcellaire' +
+        '</span>';
 }
 
 /**
  * @function aireParcParams
- * @author Jean Roger NIGOUMI Guiala
- * @description Initialise les parametres de la couche aire parcellaire
- * (visibilité uniquement : couleur et zoom sont communs au groupe)
+ * @description Initialise la visibilité de la couche aire parcellaire
+ * (couleur et zoom sont communs au groupe)
  * @param {Object} data la zone cherchée
  * @param {Object} color la couleur (rgba, hex)
  */
@@ -205,16 +215,16 @@ function aireParcParams(data, color) {
     $("#options" + data.id_aire).append(
         '' + airePaRow(data.id_aire)
     );
-    $("#visPar" + data.id_aire).on('click', () => {
+    $("#visPar" + data.id_aire).on('click', (e) => {
+        e.preventDefault();
         layerVisibilitySwitcher(data.id_aire, 'fa', 'airePar');
     });
 }
 
 /**
  * @function airegeoParams
- * @author Jean Roger NIGOUMI Guiala
- * @description Initialise les parametres de la couche aire géographique
- * (visibilité uniquement : couleur et zoom sont communs au groupe)
+ * @description Initialise la visibilité de la couche aire géographique
+ * (couleur et zoom sont communs au groupe)
  * @param {number} id_aire l'id de la zone
  * @param {string} color la couleur 
  */
@@ -222,15 +232,16 @@ function airegeoParams(id_aire, color) {
     $("#options" + id_aire).prepend(
         '' + airegeoRow(id_aire)
     );
-    $("#visGeo" + id_aire).on('click', () => {
+    $("#visGeo" + id_aire).on('click', (e) => {
+        e.preventDefault();
         layerVisibilitySwitcher(id_aire, 'fageo', 'geo');
     });
 }
 
 /**
  * @function aireAPIParams
- * @description Initialise les parametres de la couche API/ZPI
- * (visibilité uniquement : couleur et zoom sont communs au groupe)
+ * @description Initialise la visibilité de la couche API/ZPI
+ * (couleur et zoom sont communs au groupe)
  * @param {number} id_aire l'id de la zone
  * @param {string} color la couleur 
  */
@@ -238,7 +249,8 @@ function aireAPIParams(id_aire, color) {
     $("#options" + id_aire).append(
         '' + aireAPIRow(id_aire)
     );
-    $("#visApi" + id_aire).on('click', () => {
+    $("#visApi" + id_aire).on('click', (e) => {
+        e.preventDefault();
         layerVisibilitySwitcher(id_aire, 'faapi', 'api');
     });
 }

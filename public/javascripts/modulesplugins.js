@@ -9,28 +9,29 @@
 /**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function initialisation
- * @description Fonction d'initialisation de notre carte lors du lancement de l'application
+ * @description Fonction d'initialisation de notre carte lors du lancement de l'application.
+ * Fond OSM à 50 % d'opacité ; toutes les couches IGN sont désactivées par défaut
+ * (activables individuellement dans l'onglet "Fonds de carte").
  */
 function initialisation() {
 
-    createOSM("opensmap", "OpenstreetMap", true, 1);
+    createOSM("opensmap", "OpenstreetMap", true, 0.5);
     
  
     try {
-        //setIgnLayer('https://wxs.ign.fr/cartes/geoportail/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
-        setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
+        setIgnLayer('https://data.gepf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
         /**
          * SCAN 25 (accès restreint) : les anciennes adresses wxs.ign.fr ne répondent
          * plus depuis la bascule Géoplateforme. Pour le réactiver : créer une clé
          * HASH sur cartes.gouv.fr (compte Géoplateforme INAO) puis utiliser
          * https://data.geopf.fr/private/wmts?...&apikey=[CLE_HASH]
          * Exemple (à décommenter avec votre clé) :
-         * setIgnLayer('https://data.geopf.fr/private/wmts?apikey=[CLE_HASH]','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
+         * setIgnLayer('https://data.gepf.fr/private/wmts?apikey=[CLE_HASH]','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
          */
         setIgnLayer('https://data.geopf.fr/wmts','ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho', false);
-        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', true);
+        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', false);
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 0.7, 'PCI Vecteur', false);
-        setIgnLayer('https://data.geopf.fr/wmts','LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', 0.7, 'Limites Administratives', true);
+        setIgnLayer('https://data.gepf.fr/wmts','LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', 0.7, 'Limites Administratives', false);
 
     } catch (error) {
         console.log(error);
@@ -373,7 +374,7 @@ function aire_geoCreator(id_aire, color) {
     getAire_geo(id_aire, aire_geo => {
         if (aire_geo == false) {
             $("#options" + id_aire).prepend(
-                '' + rowInexistant("Aire Geographique")
+                '' + rowInexistant("Aire géo")
             );
         } else {
             /**création de l'aire géographique */
@@ -451,7 +452,7 @@ function aire_parcellaireCreator(id_aire, color) {
     getAireParcellaire(id_aire, aire => {
         if (aire == false) {
             $("#options" + id_aire).append(
-                '' + rowInexistant("Aire Parcellaire")
+                '' + rowInexistant("Parcellaire")
             );
         } else {
             tileLayerCreator(aire, color);
