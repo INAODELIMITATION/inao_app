@@ -134,12 +134,14 @@ function airegeoRow(id_aire) {
 
 /**
  * @function aireAPIRow
- * @description crée une ligne pour les parametres de la couche API/ZPI
+ * @description crée une ligne pour les parametres de la couche API/ZPI,
+ * mise en forme identique aux aires géographique et parcellaire
+ * (retour a la ligne systématique, quel que soit l'ordre d'arrivée des réponses ajax)
  * @param {number} id_aire 
  */
 function aireAPIRow(id_aire) {
     let a =
-        '<span><strong>API/ZPI:&nbsp;</strong>' +
+        '<span><strong>API/ZPI:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</strong>' +
         ' <a  href="#" class=" btn btn-xs btn-white" id="visApi' + id_aire + '" >' +
         ' <i id="faapi' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
         ' </a>' +
@@ -173,7 +175,7 @@ function airePaRow(id_aire) {
         ' <a href="#" id="parExtend' + id_aire + '" class=" btn btn-xs btn-primary">' +
         ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
-        '</span>';
+        '</span><br><br>';
 
     return message;
 }
@@ -444,8 +446,10 @@ function advanceForm() {
  */
 function formLoader(option) {
     $("#formloader").empty();
+    $("#formloader").hide();
     $("#resultat").hide();
     if (option == "commune" || option == "parcelle") {
+        $("#formloader").show();
         $("#formloader").append(advanceForm() + '');
     }
 
