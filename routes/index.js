@@ -72,6 +72,10 @@ router.route('/parcelles/:id')
 router.route('/listAppel/:x/:y')
   .get(zonesController.listAppellationOncoord);
 
+/**outils d'interrogation au clic : aires du type choisi (type_zone=1 géographique, 2 parcellaire) touchant le point */
+router.route('/listAires/:type_zone/:x/:y')
+  .get(zonesController.listAiresOncoord);
+
 /**lien vers les cahiers des charges */
 router.route('/siqo/lien/:id_aire')
 .get(lienSiqoController.getLien);

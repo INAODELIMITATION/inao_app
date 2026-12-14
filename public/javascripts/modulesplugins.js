@@ -1000,22 +1000,52 @@ function makepositionTable(tab) {
  * @description liste des appellations à un endroit
  * @param {Array} coordinate  coordonnée de l'endroit cliqué
  */
+/**
+ * @function makeAppelList
+ * @description après un clic sur la carte : propose à l'utilisateur
+ * d'interroger les aires parcellaires ou les aires géographiques.
+ * @param {Array} coordinate coordonnée de l'endroit cliqué
+ */
+var lastClickCoordinate = null;
+
 function makeAppelList(coordinate) {
-
+    lastClickCoordinate = coordinate;
     $("#listContent").empty();
-    $("#listappel").hide();
+    $("#listContent").append(
+        '<li class="text-muted"><em>Choisissez le type d\'aires à interroger :</em></li>'
+    );
+    $("#listappel").show();
+}
 
+/**
+ * @function loadAiresByType
+ * @description interroge les aires du type choisi (ST_INTERSECTS au clic)
+ * et les propose ; un clic sur une aire l'ajoute aux couches.
+ * @param {number} type_zone 1 = aire géographique, 2 = aire parcellaire
+ */
+function loadAiresByType(type_zone) {
+    if (!lastClickCoordinate) return;
+    $("#listContent").empty();
+    $("#listappel").show();
+    $("#listContent").append('<li><em>Recherche en cours…</em></li>');
 
     $.ajax({
-        url: "listAppel/" + coordinate[0] + "/" + coordinate[1],
+        url: "listAires/" + type_zone + "/" + lastClickCoordinate[0] + "/" + lastClickCoordinate[1],
         dataType: "json",
         type: "GET",
         success: (data) => {
-
+            $("#listContent").empty();
+            if (!data || data.length === 0) {
+                $("#listContent").append(
+                    '<li class="text-muted"><em>Aucune aire ' +
+                    (type_zone == 2 ? 'parcellaire' : 'géographique') +
+                    ' à cet endroit.</em></li>'
+                );
+                return;
+            }
             data.forEach(element => {
                 $("#listContent").append(
                     '<li><a id="appel' + element.id_aire + '">' + element.lbl_aire + '</a></li>'
-
                 );
                 $("#appel" + element.id_aire).on('click', () => {
                     try {
@@ -1026,9 +1056,12 @@ function makeAppelList(coordinate) {
                     }
                 });
             });
-
-
-            $("#listappel").show();
+        },
+        error: () => {
+            $("#listContent").empty();
+            $("#listContent").append(
+                '<li class="text-danger"><em>Erreur lors de l\'interrogation, réessayez.</em></li>'
+            );
         }
     });
 }

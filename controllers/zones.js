@@ -118,6 +118,39 @@ module.exports = {
             });
     },
 
+    /**
+     * Outil d'interrogation au clic : liste les aires du type demandé
+     * (type_zone = 1 : aire géographique, 2 : aire parcellaire) qui
+     * contiennent le point cliqué (ST_INTERSECTS). Requête paramétrée.
+     */
+    listAiresOncoord(req,res){
+        var type_zone = parseInt(req.params.type_zone, 10);
+        if (type_zone !== 1 && type_zone !== 2) {
+            return res.status(400).send({ message: 'type d\'aire invalide' });
+        }
+        return sequelize
+        .query("SELECT DISTINCT vlst.lbl_aire,  vlst.id_aire"+
+       " FROM metier_inao.v_lst_lbl_aire vlst"+
+       " LEFT JOIN metier_inao.v_lst_zone vzone USING(id_aire)"+
+        " WHERE ST_INTERSECTS(ST_TRANSFORM(ST_GEOMFROMTEXT($wkt,3857),2154),vzone.geom) AND type_zone = $type_zone;",{
+            bind: {
+                wkt: 'POINT(' + req.params.x + ' ' + req.params.y + ')',
+                type_zone: type_zone
+            },
+             type: Sequelize.QueryTypes.SELECT
+        })
+        .then(list_appel=>{
+            if(!list_appel){
+                return res.status(404).send('aucune aire');
+            }else{
+                return res.status(200).send(list_appel);
+            }
+        }).catch(error => {
+            log('listAiresOncoord error %o', error.message);
+            res.status(400).send(error);
+        });
+    },
+
     getParcellaire(req,res){
         return Zone
         .findOne({
