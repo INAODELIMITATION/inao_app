@@ -41,6 +41,13 @@ function hidePopup() {
     $("#hideAutreRecherche").on('click', () => {
         $("#popup").css("display", "none");
     });
+
+    /* fermeture au clavier : touche Échap (comportement "panneau macOS") */
+    $(document).on('keydown', (e) => {
+        if (e.key === 'Escape') {
+            $("#popup").css("display", "none");
+        }
+    });
 }
 
 
