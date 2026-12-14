@@ -140,7 +140,7 @@ var measureTooltipElement;
 var measureTooltip;
 
 // Message to show when the user is drawing a polygon.
-var continuePolygonMsg = 'Cliquer pour ajouter un sommet, clic droit pour finaliser l’aire';
+var continuePolygonMsg = 'Cliquer pour ajouter un sommet, double-clic pour finaliser l’aire';
 
 
 var pointerMoveHandler = function (evt) {
@@ -195,14 +195,6 @@ var draw = new ol.interaction.Draw({
 });
 
 
-// Finalise le polygone en cours au clic droit pendant la numérisation
-function finalizeOnRightClick(evt) {
-  if (sketch) {
-    evt.originalEvent.preventDefault();
-    draw.finishDrawing();
-  }
-}
-
 function addInteraction() {
   map.un("singleclick", mapOnClick);
 
@@ -211,8 +203,7 @@ function addInteraction() {
   map.addInteraction(draw);
   // curseur en croix : on attend un clic pour poser un sommet
   map.getViewport().style.cursor = 'crosshair';
-  // le clic droit finalise la numérisation
-  map.on('contextmenu', finalizeOnRightClick);
+  // la finalisation se fait au double-clic (comportement natif ol.interaction.Draw)
   draw.on('drawstart',
     function (evt) {
       map.un("singleclick", mapOnClick);
@@ -318,7 +309,6 @@ function supprimeurOnclick(evt) {
   vectorSource.clear();
   map.removeInteraction(draw);
   map.removeOverlay(helpTooltip);
-  map.un('contextmenu', finalizeOnRightClick);
   map.getViewport().style.cursor = '';
   $(".tooltip-static").detach();
 
@@ -335,7 +325,6 @@ function mesureurOnclick(evt) {
   else {
     map.removeOverlay(helpTooltip);
     map.removeInteraction(draw);
-    map.un('contextmenu', finalizeOnRightClick);
     map.getViewport().style.cursor = '';
     map.on("singleclick", mapOnClick);
 

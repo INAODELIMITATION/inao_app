@@ -21,7 +21,8 @@ app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-app.use(express.static(path.join(__dirname, 'public'), {maxAge:31557600}));
+// maxAge court : sinon le navigateur garde un JS obsolète 1 an après un déploiement
+app.use(express.static(path.join(__dirname, 'public'), {maxAge: 3600000}));
 
 app.use('/', indexRouter);
 
