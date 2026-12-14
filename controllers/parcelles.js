@@ -4,13 +4,12 @@
  * @version 1.0.0
  */
 
-const Parcelle = require('../models').parcelle;
-const Sequelize = require('sequelize');
+const db = require('../models');
+const Parcelle = db.parcelle;
+const Sequelize = db.Sequelize;
 const Op = Sequelize.Op;
-var env = process.env.NODE_ENV || 'development';
-var config = require(__dirname + '/../config/config.json')[env];
-var sequelize = new Sequelize(config.database, config.username, config.password, config);
-var sess;
+const sequelize = db.sequelize;
+const log = require('debug')('inao:parcelles');
 
 function changeUndefined(variable) {
     if (!variable) {
@@ -85,15 +84,9 @@ module.exports = {
                     message: "pas trouvé"
                 });
             }
-            sess = req.session;
-            if (typeof (sess.aire) == 'undefined') {
-                sess.aire = [];
-            }
-           
             return res.status(200).send(parcelle);
         })
         .catch(error=> res.status(400).send(error));
     }
 
 };
-

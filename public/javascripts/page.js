@@ -29,6 +29,10 @@ $(document).ready(() => {
 
     $("#supprimeur").on('click', supprimeurOnclick);
 
+    /**outils d'interrogation au clic : choix du type d'aire à interroger */
+    $("#btnAiresParcellaires").on('click', () => loadAiresByType(2));
+    $("#btnAiresGeographiques").on('click', () => loadAiresByType(1));
+
     /**affiche et masque le popup (commune parcelle ) recherche avancée */
     hidePopup();
     //comment

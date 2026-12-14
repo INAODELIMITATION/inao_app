@@ -3,13 +3,12 @@
  * @author JEAN ROGER NIGOUMI GUIALA
  */
 
-const Zone = require('../models').v_lst_zone;
-const Sequelize = require('sequelize');
+const db = require('../models');
+const Zone = db.v_lst_zone;
+const Sequelize = db.Sequelize;
 const Op = Sequelize.Op;
-var env = process.env.NODE_ENV || 'development';
-var config = require(__dirname + '/../config/config.json')[env];
-var sequelize = new Sequelize(config.database, config.username, config.password, config);
-var sess;
+const sequelize = db.sequelize;
+const log = require('debug')('inao:zones');
 
 module.exports = {
 
@@ -30,7 +29,10 @@ module.exports = {
             }
            
         })
-        .catch(error => res.status(400).send(error));
+        .catch(error => {
+            log('error %o', error.message);
+            res.status(400).send(error);
+        });
     },
     
     /**
@@ -39,7 +41,7 @@ module.exports = {
      * @param {*} res 
      */
     getAire(req, res) {
-        console.log(req.params.id_aire);
+        log('getAire id_aire=%s', req.params.id_aire);
         return sequelize
             .query("SELECT v_lst_zone.id_aire, v_lst_zone.lbl_aire, ST_AsGeoJSON(v_lst_zone.geom) as geom from  metier_inao.v_lst_zone where id_aire = $id_aire AND type_zone=$type_zone LIMIT 1;",
                 {
@@ -90,6 +92,65 @@ module.exports = {
             .catch(error => res.status(400).send(error));
     },
 
+    /**
+     * surface officielle de l'aire parcellaire, calculée par PostGIS.
+     * geom est stocké en EPSG:2154 (Lambert-93, unité = mètres) : ST_Area rend directement des m².
+     */
+    getSurface(req, res) {
+        return sequelize
+            .query("SELECT lbl_aire, ST_Area(geom) AS surface_m2 FROM metier_inao.v_lst_zone WHERE id_aire = $id_aire AND type_zone = $type_zone;",
+                {
+                    bind: {
+                        id_aire: req.params.id_aire,
+                        type_zone: 2
+                    },
+                    type: Sequelize.QueryTypes.SELECT
+                })
+            .then(result => {
+                if (!result || result.length === 0) {
+                    return res.status(404).send({ message: 'aire parcellaire non trouvée' });
+                }
+                return res.status(200).send(result[0]);
+            })
+            .catch(error => {
+                log('getSurface error %o', error.message);
+                res.status(400).send(error);
+            });
+    },
+
+    /**
+     * Outil d'interrogation au clic : liste les aires du type demandé
+     * (type_zone = 1 : aire géographique, 2 : aire parcellaire) qui
+     * contiennent le point cliqué (ST_INTERSECTS). Requête paramétrée.
+     */
+    listAiresOncoord(req,res){
+        var type_zone = parseInt(req.params.type_zone, 10);
+        if (type_zone !== 1 && type_zone !== 2) {
+            return res.status(400).send({ message: 'type d\'aire invalide' });
+        }
+        return sequelize
+        .query("SELECT DISTINCT vlst.lbl_aire,  vlst.id_aire"+
+       " FROM metier_inao.v_lst_lbl_aire vlst"+
+       " LEFT JOIN metier_inao.v_lst_zone vzone USING(id_aire)"+
+        " WHERE ST_INTERSECTS(ST_TRANSFORM(ST_GEOMFROMTEXT($wkt,3857),2154),vzone.geom) AND type_zone = $type_zone;",{
+            bind: {
+                wkt: 'POINT(' + req.params.x + ' ' + req.params.y + ')',
+                type_zone: type_zone
+            },
+             type: Sequelize.QueryTypes.SELECT
+        })
+        .then(list_appel=>{
+            if(!list_appel){
+                return res.status(404).send('aucune aire');
+            }else{
+                return res.status(200).send(list_appel);
+            }
+        }).catch(error => {
+            log('listAiresOncoord error %o', error.message);
+            res.status(400).send(error);
+        });
+    },
+
     getParcellaire(req,res){
         return Zone
         .findOne({
@@ -110,17 +171,20 @@ module.exports = {
         .catch(error => res.status(400).send(error));
     },
 
+    /**
+     * Requête 100% paramétrée (bind) : plus de concaténation des coordonnées
+     * dans le SQL, l'injection n'est plus possible. Les coordonnées sont
+     * passées comme WKT unique, en paramètre.
+     */
     listAppellationOncoord(req,res){
         return sequelize
         .query("SELECT DISTINCT vlst.lbl_aire,  vlst.id_aire"+
        " FROM metier_inao.v_lst_lbl_aire vlst"+
        " LEFT JOIN metier_inao.v_lst_zone vzone USING(id_aire)"+
-        "WHERE ST_INTERSECTS(ST_TRANSFORM(ST_GEOMFROMTEXT('POINT("+req.params.x+" "+ req.params.y+")',3857),2154),vzone.geom) AND type_zone = 2;",{
-
-            // bind:{
-            //    X: req.params.x,
-            //    Y:req.params.y 
-            // },
+        " WHERE ST_INTERSECTS(ST_TRANSFORM(ST_GEOMFROMTEXT($wkt,3857),2154),vzone.geom) AND type_zone = 2;",{
+            bind: {
+                wkt: 'POINT(' + req.params.x + ' ' + req.params.y + ')'
+            },
              type: Sequelize.QueryTypes.SELECT
         })
         .then(list_appel=>{

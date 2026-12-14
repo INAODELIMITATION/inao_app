@@ -1,6 +1,6 @@
 <!-- Page principale de l'application, on inclut ici l'entete et le pied, c'est également ici qu'on déclare la carte -->
 
-<% include partials/head %>
+<%- include('partials/head') %>
 
 
 <div class="container-fluid carte">
@@ -11,11 +11,14 @@
     </div>
 
 
-
 </div>
-<% include partials/foot %>
+<%- include('partials/foot') %>
 
 <script>
+
+
+
+
 
 
 
@@ -127,7 +130,7 @@
 <div id="listappel" class="col-sm-3" style="display:none">
     <div class="ibox float-e-margins">
         <div class="ibox-title">
-            <h5>Aires-parcellaires disponibles sur cette zone</h5>
+            <h5>Aires présentes sur cette zone</h5>
             <div class="ibox-tools">
                 <a id="closerlist">
                     <i class="fa fa-times "></i>
@@ -136,6 +139,10 @@
         </div>
 
         <div class="ibox-content">
+            <div class="btn-group btn-group-justified" style="margin-bottom: 10px;">
+                <a href="#" id="btnAiresParcellaires" class="btn btn-primary btn-xs">Aires parcellaires</a>
+                <a href="#" id="btnAiresGeographiques" class="btn btn-success btn-xs">Aires géographiques</a>
+            </div>
             <ul id="listContent">
 
             </ul>
@@ -144,11 +151,10 @@
 </div>
 
 
-
-<!--     <button  id="mesureur" style="display:none">
-        <i class="fas fa-draw-polygon"></i>
-    </button>
-    <button  id="supprimeur" style="display:none" >
-        <i class="fa fa-trash"></i>
-    </button> -->
-
+<!-- boutons de l'outil de mesure : déplacés dans les contrôles OpenLayers et affichés par showMapButtons() -->
+<button  id="mesureur" style="display:none">
+    <i class="fas fa-draw-polygon"></i>
+</button>
+<button  id="supprimeur" style="display:none" >
+    <i class="fa fa-trash"></i>
+</button>

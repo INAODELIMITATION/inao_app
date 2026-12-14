@@ -38,9 +38,16 @@ function initialisation() {
     try {
         //setIgnLayer('https://wxs.ign.fr/cartes/geoportail/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
         setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
-        setIgnLayer('https://wxs.ign.fr/e8jtt8d9vd9bi15uy3g56jx3/geoportail/wmts?SERVICE=WMTS&REQUEST=GetCapabilities','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
-        setIgnLayer('https://data.geopf.fr/wmts','HR.ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho 20cm', false);
-        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELS', 0.4, 'BD Parcellaire IGN', true);
+        /**
+         * SCAN 25 (accès restreint) : les anciennes adresses wxs.ign.fr ne répondent
+         * plus depuis la bascule Géoplateforme. Pour le réactiver : créer une clé
+         * HASH sur cartes.gouv.fr (compte Géoplateforme INAO) puis utiliser
+         * https://data.geopf.fr/private/wmts?...&apikey=[CLE_HASH]
+         * Exemple (à décommenter avec votre clé) :
+         * setIgnLayer('https://data.geopf.fr/private/wmts?apikey=[CLE_HASH]','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
+         */
+        setIgnLayer('https://data.geopf.fr/wmts','ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho', false);
+        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', true);
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 0.7, 'PCI Vecteur', false);
         setIgnLayer('https://data.geopf.fr/wmts','LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', 0.7, 'Limites Administratives', true);
         //e8jtt8d9vd9bi15uy3g56jx3
@@ -68,9 +75,20 @@ function initialisation() {
  */
 function createOSM(name, libelle, visibility, opacity) {
 
+    /**
+     * Source OSM officielle, conforme a la politique d'utilisation des tuiles OSMF :
+     * https://operations.osmfoundation.org/policies/tiles/
+     * - URL exacte : https://tile.openstreetmap.org/{z}/{x}/{y}.png
+     * - attribution visible "© OpenStreetMap contributors"
+     * - referer envoyé par le navigateur (helmet : strict-origin-when-cross-origin)
+     * - cache navigateur respecté (pas de no-cache)
+     */
     map.addLayer(new ol.layer.Tile({
         name: name,
-        source: new ol.source.OSM(),
+        source: new ol.source.OSM({
+            url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            attributions: "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors"
+        }),
         opacity: opacity,
         visible: visibility
     }));
@@ -82,7 +100,7 @@ function createOSM(name, libelle, visibility, opacity) {
 
 /**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @function fail en cas d'echec du chargement 
+ * @function fail en cas d'echec de chargement 
  */
 function fail() {
     swal({
@@ -102,8 +120,8 @@ function fail() {
 function checkformat(name) {
     let format;
     switch (name) {
-        case "CADASTRALPARCELS.PARCELS": { format= "image/png"; break;}
-        case "HR.ORTHOIMAGERY.ORTHOPHOTOS": { format= "image/jpeg"; break;}
+        case "CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE": { format= "image/png"; break;}
+        case "ORTHOIMAGERY.ORTHOPHOTOS": { format= "image/jpeg"; break;}
         case "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2": { format= "image/png"; break;}
         case "CADASTRALPARCELS.PARCELLAIRE_EXPRESS": { format= "image/png"; break;}
         case "LIMITES_ADMINISTRATIVES_EXPRESS.LATEST": { format= "image/png"; break;}
@@ -523,7 +541,7 @@ function getextent(id_aire) {
  * @function getAire_geo
  * @description recupere l'aire géo si elle existe
  * @param {int} id_aire id de la zone
- * @param {callback} callback callback pour exécuter une opération lors de l'appel de la fonction par la suite
+ * @param {callback} callback callback pour exécuter une opération lors de l'appel de la fonction par la suite lors de l'appel de la fonction
  */
 function getAire_geo(id_aire, callback) {
     $.ajax({
@@ -542,7 +560,7 @@ function getAire_geo(id_aire, callback) {
  * @function airegeoExist
  * @description vérifie si l'aire géographique existe
  * @param {int} id_aire id de la zone
- * @param {callback} callback callback pour exécuter une opération lors de l'appel de la fonction par la suite
+ * @param {callback} callback callback pour exécuter une opération lors de l'appel de la fonction par la suite lors de l'appel de la fonction
  */
 function airegeoExist(id_aire, callback) {
     $.ajax({
@@ -1000,22 +1018,52 @@ function makepositionTable(tab) {
  * @description liste des appellations à un endroit
  * @param {Array} coordinate  coordonnée de l'endroit cliqué
  */
+/**
+ * @function makeAppelList
+ * @description après un clic sur la carte : propose à l'utilisateur
+ * d'interroger les aires parcellaires ou les aires géographiques.
+ * @param {Array} coordinate coordonnée de l'endroit cliqué
+ */
+var lastClickCoordinate = null;
+
 function makeAppelList(coordinate) {
-
+    lastClickCoordinate = coordinate;
     $("#listContent").empty();
-    $("#listappel").hide();
+    $("#listContent").append(
+        '<li class="text-muted"><em>Choisissez le type d\'aires à interroger :</em></li>'
+    );
+    $("#listappel").show();
+}
 
+/**
+ * @function loadAiresByType
+ * @description interroge les aires du type choisi (ST_INTERSECTS au clic)
+ * et les propose ; un clic sur une aire l'ajoute aux couches.
+ * @param {number} type_zone 1 = aire géographique, 2 = aire parcellaire
+ */
+function loadAiresByType(type_zone) {
+    if (!lastClickCoordinate) return;
+    $("#listContent").empty();
+    $("#listappel").show();
+    $("#listContent").append('<li><em>Recherche en cours…</em></li>');
 
     $.ajax({
-        url: "listAppel/" + coordinate[0] + "/" + coordinate[1],
+        url: "listAires/" + type_zone + "/" + lastClickCoordinate[0] + "/" + lastClickCoordinate[1],
         dataType: "json",
         type: "GET",
         success: (data) => {
-
+            $("#listContent").empty();
+            if (!data || data.length === 0) {
+                $("#listContent").append(
+                    '<li class="text-muted"><em>Aucune aire ' +
+                    (type_zone == 2 ? 'parcellaire' : 'géographique') +
+                    ' à cet endroit.</em></li>'
+                );
+                return;
+            }
             data.forEach(element => {
                 $("#listContent").append(
                     '<li><a id="appel' + element.id_aire + '">' + element.lbl_aire + '</a></li>'
-
                 );
                 $("#appel" + element.id_aire).on('click', () => {
                     try {
@@ -1026,9 +1074,12 @@ function makeAppelList(coordinate) {
                     }
                 });
             });
-
-
-            $("#listappel").show();
+        },
+        error: () => {
+            $("#listContent").empty();
+            $("#listContent").append(
+                '<li class="text-danger"><em>Erreur lors de l\'interrogation, réessayez.</em></li>'
+            );
         }
     });
 }
