@@ -70,6 +70,12 @@ $(document).ready(() => {
     $("#searchChooser").change(function () {
         let option = $(this).val();
         formLoader(option);
+        /* le curseur se place directement dans le champ commune, prêt à saisir */
+        if (option === "commune" || option === "parcelle") {
+            setTimeout(function () {
+                $("#communeS").focus();
+            }, 50);
+        }
         /**formulaire recherche commune */
         $('#communeS').typeahead({
             minLength: 3,
@@ -81,12 +87,30 @@ $(document).ready(() => {
                     }));
                 });
             },
+            /* comparaison insensible à la casse, aux accents et aux séparateurs :
+               « montceau les mines » retrouve « 71306-Montceau-les-Mines » */
+            matcher: function (item) {
+                return normaliserTexte(item).indexOf(normaliserTexte(this.query)) !== -1;
+            },
             updater: function (item) {
                 Resarch(option, item);
             }
         });
     });
 });
+
+/**
+ * Normalise un texte pour la comparaison : minuscules, sans accent,
+ * sans séparateurs (espaces, tirets, apostrophes).
+ * @param {string} s le texte à normaliser
+ */
+function normaliserTexte(s) {
+    return String(s || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '');
+}
 
 
 

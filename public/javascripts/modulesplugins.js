@@ -376,6 +376,7 @@ function aire_geoCreator(id_aire, color) {
             $("#options" + id_aire).prepend(
                 '' + rowInexistant("Aire géo")
             );
+            ordonnerChipsAppellation(id_aire);
         } else {
             /**création de l'aire géographique */
             makeLayerTypeByCoord(aire_geo[0].geom, color, "geo", aire_geo[0].id_aire);
@@ -400,6 +401,7 @@ function aire_apiCreator(id_aire, color) {
             $("#options" + id_aire).append(
                 '' + rowInexistant("API/ZPI")
             );
+            ordonnerChipsAppellation(id_aire);
         } else {
             /**création de l'aire API/ZPI (style pointillé) */
             makeLayerTypeByCoordDashed(aire_api[0].geom, color, "api", aire_api[0].id_aire);
@@ -454,6 +456,7 @@ function aire_parcellaireCreator(id_aire, color) {
             $("#options" + id_aire).append(
                 '' + rowInexistant("Parcellaire")
             );
+            ordonnerChipsAppellation(id_aire);
         } else {
             tileLayerCreator(aire, color);
 

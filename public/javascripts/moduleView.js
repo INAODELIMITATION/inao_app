@@ -198,6 +198,30 @@ function chipStyle() {
 }
 
 /**
+ * @function ordonnerChipsAppellation
+ * @description réordonne les chips d'une appellation dans un ordre fixe,
+ * indépendamment de l'ordre d'arrivée des résultats (asynchrones) :
+ * Parcellaire, puis Aire géo, puis API/ZPI.
+ * @param {number} id_aire id de la zone
+ */
+function ordonnerChipsAppellation(id_aire) {
+    var ordre = ['Parcellaire', 'Aire géo', 'API/ZPI'];
+    var $cont = $("#options" + id_aire);
+    if ($cont.length === 0) {
+        return;
+    }
+    $cont.children('span').sort(function (a, b) {
+        var ta = $.trim($(a).text().replace(/\s+/g, ' '));
+        var tb = $.trim($(b).text().replace(/\s+/g, ' '));
+        var ra = ordre.indexOf(ta);
+        var rb = ordre.indexOf(tb);
+        if (ra === -1) { ra = ordre.length; }
+        if (rb === -1) { rb = ordre.length; }
+        return ra - rb;
+    }).appendTo($cont);
+}
+
+/**
  * @function bindChip
  * @description rend toute la chip cliquable (pas seulement l'icône œil) :
  * un clic n'importe où sur la pastille bascule l'affichage de l'aire.
@@ -282,6 +306,7 @@ function aireParcParams(data, color) {
         '' + airePaRow(data.id_aire)
     );
     bindChip(data.id_aire, 'visPar' + data.id_aire, 'fa', 'airePar');
+    ordonnerChipsAppellation(data.id_aire);
 }
 
 /**
@@ -296,6 +321,7 @@ function airegeoParams(id_aire, color) {
         '' + airegeoRow(id_aire)
     );
     bindChip(id_aire, 'visGeo' + id_aire, 'fageo', 'geo');
+    ordonnerChipsAppellation(id_aire);
 }
 
 /**
@@ -310,6 +336,7 @@ function aireAPIParams(id_aire, color) {
         '' + aireAPIRow(id_aire)
     );
     bindChip(id_aire, 'visApi' + id_aire, 'faapi', 'api');
+    ordonnerChipsAppellation(id_aire);
 }
 
 /**
@@ -716,7 +743,7 @@ function SearchRow(data, type) {
 function searchRomParams(id, str) {
     let fa = 'fa' + str;
     let name = str + '' + id;
-    $('#cpo' + id + '').colorpicker().on('changeColor', function (e) {
+    $('#cpo' + id + '').colorpicker({ color: '#f8ac59' }).on('changeColor', function (e) {
         changeAireColor(name, e.color.toString('hex'));
         /** l'encart prend la nouvelle couleur : bordure, pastille, pinceau */
         $('#autrecouche' + id).css({ 'border-left-color': e.color.toString('hex') });
