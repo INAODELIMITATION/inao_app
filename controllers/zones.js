@@ -64,6 +64,35 @@ module.exports = {
             .catch(error => res.status(400).send(error));
     },
 
+    /**
+     * Perimetre API/ZPI : meme modele que l'aire geographique, type_zone = 3.
+     * @param {*} req 
+     * @param {*} res 
+     */
+    getAireAPI(req, res) {
+        log('getAireAPI id_aire=%s', req.params.id_aire);
+        return sequelize
+            .query("SELECT v_lst_zone.id_aire, v_lst_zone.lbl_aire, ST_AsGeoJSON(v_lst_zone.geom) as geom from  metier_inao.v_lst_zone where id_aire = $id_aire AND type_zone=$type_zone LIMIT 1;",
+                {
+                    bind: {
+                        id_aire: req.params.id_aire,
+                        type_zone: 3
+                    },
+                    type: Sequelize.QueryTypes.SELECT
+                })
+            .then(aire_api => {
+                if (aire_api.length == 0) {
+                    return res.status(200).send(false);
+                } else {
+                    return res.status(200).send(aire_api);
+                }
+            })
+            .catch(error => {
+                log('getAireAPI error %o', error.message);
+                res.status(400).send(error);
+            });
+    },
+
    
      /**
      * récuper l'extend d'une denomination/appellation
@@ -120,12 +149,13 @@ module.exports = {
 
     /**
      * Outil d'interrogation au clic : liste les aires du type demandé
-     * (type_zone = 1 : aire géographique, 2 : aire parcellaire) qui
-     * contiennent le point cliqué (ST_INTERSECTS). Requête paramétrée.
+     * (type_zone = 1 : aire géographique, 2 : aire parcellaire,
+     *  3 : périmètre API/ZPI) qui contiennent le point cliqué
+     * (ST_INTERSECTS). Requête paramétrée.
      */
     listAiresOncoord(req,res){
         var type_zone = parseInt(req.params.type_zone, 10);
-        if (type_zone !== 1 && type_zone !== 2) {
+        if (type_zone !== 1 && type_zone !== 2 && type_zone !== 3) {
             return res.status(400).send({ message: 'type d\'aire invalide' });
         }
         return sequelize
