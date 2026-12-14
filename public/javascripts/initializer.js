@@ -122,8 +122,7 @@ var vector = new ol.layer.Vector({
   })
 });
 
-// calcul géodésique : ol.Sphere.getArea est une méthode STATIQUE dans OpenLayers 4.x
-// (elle calcule l'aire sphérique sur le rayon donné, ici l'ellipsoïde WGS84)
+// calcul géodésique : voir formatArea plus bas (formule Chamberlain & Duquette)
 
 // Currently drawn feature.
 var sketch;
