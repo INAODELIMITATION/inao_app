@@ -263,13 +263,6 @@
             setSidebarOpen($sidebar.hasClass('geoinao-closed'));
         });
 
-        /* l'ancien bouton du menu (icône "tasks") pilote désormais la même poignée */
-        $(document).on('click', '#sidebarmenu, .right-sidebar-toggle.navbar-toggle', function (e) {
-            e.stopImmediatePropagation();
-            e.preventDefault();
-            setSidebarOpen($sidebar.hasClass('geoinao-closed'));
-        });
-
         /* état initial : ouvert par défaut au premier chargement,
            puis état mémorisé par l'utilisateur */
         var memo = null;
