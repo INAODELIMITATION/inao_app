@@ -49,12 +49,10 @@ function hidePopup() {
  * @description crée l'encart compact d'une appellation chargée.
  *
  * Design : carte plate sur une seule ligne dense
- *   [pastille couleur] Nom de l'appellation .......... [pinceau] [zoom] [corbeille]
+ *   [pastille couleur] Nom .......... [pinceau] [zoom] [œil groupe] [corbeille]
  *   puis une rangée de "chips" (une par type d'aire), chaque chip portant
- *   son propre bouton œil (visibilité).
- * La couleur est propre à l'appellation (pastille + bordure gauche),
- * le pinceau recolore toutes les aires du groupe, le zoom cadre l'aire géo.
- * Le bouton info reste commenté (liens SIQOS hors service).
+ *   son propre bouton œil (visibilité individuelle).
+ * L'œil groupe coche/décoche les 3 aires d'un coup.
  *
  * @param {Object} data id et libellé de l'appellation
  * @param {string} color couleur (hexadécimal) affectée à l'appellation
@@ -82,6 +80,10 @@ function createAppelationRow(data, color) {
         ' style="flex: none; color: #1c84c6; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
+        '<a href="#" id="appVis' + data.id_aire + '" title="Afficher / masquer toutes les aires de l\'appellation"' +
+        ' style="flex: none; color: #676a6c; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' <i id="faAppVis' + data.id_aire + '" class="fa fa-1x fa-eye"></i>' +
+        ' </a>' +
         '<a href="#" id="coucheDelete' + data.id_aire + '" title="Supprimer l\'appellation"' +
         ' style="flex: none; color: #ed5565; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-trash"></i>' +
@@ -98,7 +100,8 @@ function createAppelationRow(data, color) {
 /**
  * @function coucheAppellationParams
  * @description interactions de l'encart appellation.
- * Boutons communs au groupe : couleur (pinceau) et zoom (repère).
+ * Boutons communs au groupe : couleur (pinceau), zoom (repère),
+ * œil de groupe (affichage des 3 aires d'un coup).
  * @param {Object} data 
  * @param {string} color couleur (hexadécimal) de l'appellation
  */
@@ -131,9 +134,47 @@ function coucheAppellationParams(data, color) {
         zoomAppellationGroup(data.id_aire);
     });
 
+    /** œil de groupe : coche/décoche les 3 aires d'un coup */
+    $("#appVis" + data.id_aire).on('click', () => {
+        toggleAppellationVisibility(data.id_aire);
+    });
+
     $("#coucheDelete" + data.id_aire).on('click', () => {
         deleteAppelationRow(data.id_aire);
     });
+}
+
+/**
+ * @function toggleAppellationVisibility
+ * @description bascule l'affichage de TOUTES les aires d'une appellation d'un coup :
+ * si au moins une aire est masquée, tout est affiché ; si tout est affiché, tout est masqué.
+ * Les chips individuelles (icône œil + intensité) suivent.
+ * @param {number} id_aire id de la zone
+ */
+function toggleAppellationVisibility(id_aire) {
+    let aires = [
+        { prefix: "geo", fa: "fageo" },
+        { prefix: "api", fa: "faapi" },
+        { prefix: "airePar", fa: "fa" }
+    ];
+    let layers = aires
+        .map(a => getLayer(a.prefix + id_aire))
+        .filter(l => l != undefined);
+    if (layers.length == 0) return;
+
+    let allVisible = layers.every(l => l.getVisible());
+
+    /* on bascule chaque aire dont l'état ne correspond pas déjà à la cible */
+    aires.forEach(a => {
+        let l = getLayer(a.prefix + id_aire);
+        if (l != undefined && l.getVisible() == allVisible) {
+            layerVisibilitySwitcher(id_aire, a.fa, a.prefix);
+        }
+    });
+
+    /* l'œil de groupe reflète l'état commun */
+    $("#faAppVis" + id_aire).removeClass('fa-eye fa-eye-slash')
+        .addClass(allVisible ? 'fa-eye-slash' : 'fa-eye');
 }
 
 /**
