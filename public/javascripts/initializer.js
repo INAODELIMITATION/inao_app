@@ -273,12 +273,36 @@ function createMeasureTooltip() {
 // Calcul de l'aire : GÉODÉSIQUE en WGS84, précis en m².
 // On clone le polygone (transform modifie la géométrie) puis on le
 // transforme de la projection de la carte (3857) vers EPSG:4326.
-// ol.Sphere.getArea (statique en OL4) calcule l'aire sur la sphère WGS84,
-// indépendamment de la distortion de Web Mercator.
+// Aire sphérique calculée par la formule de Chamberlain & Duquette
+// (même algorithme que turf.js), en pur JS : indépendant de la
+// version d'OpenLayers et de la distortion de Web Mercator.
+var EARTH_RADIUS = 6371008.8; // rayon moyen terrestre (m)
+var rad = function (deg) { return deg * Math.PI / 180; };
+
+// aire d'un anneau [ [lon,lat], ... ] en degrés WGS84 -> m²
+function ringArea(coords) {
+  var total = 0;
+  if (coords.length > 2) {
+    for (var i = 0; i < coords.length; i++) {
+      var p1 = coords[i];
+      var p2 = coords[(i + 1) % coords.length];
+      var p3 = coords[(i + 2) % coords.length];
+      total += (rad(p3[0]) - rad(p1[0])) * Math.sin(rad(p2[1]));
+    }
+    total = total * EARTH_RADIUS * EARTH_RADIUS / 2;
+  }
+  return Math.abs(total);
+}
+
 var formatArea = function (polygon) {
   var sourceProj = map.getView().getProjection(); // EPSG:3857
   var geom = polygon.clone().transform(sourceProj, 'EPSG:4326'); // WGS84
-  var area = Math.abs(ol.Sphere.getArea(geom, { radius: 6378137 })); // aire géodésique en m²
+  var rings = geom.getCoordinates(); // [anneau extérieur, trous...]
+  var area = ringArea(rings[0]);
+  for (var r = 1; r < rings.length; r++) {
+    area -= ringArea(rings[r]); // on retranche les trous
+  }
+  area = Math.abs(area);
   var output;
   if (area > 10000) {
     // en hectares au dessus de 10 000 m²
