@@ -141,7 +141,7 @@ var measureTooltipElement;
 var measureTooltip;
 
 // Message to show when the user is drawing a polygon.
-var continuePolygonMsg = 'clicker pour continuer a déssiner le polygone';
+var continuePolygonMsg = 'Cliquer pour ajouter un sommet, clic droit pour finaliser l’aire';
 
 
 var pointerMoveHandler = function (evt) {
@@ -149,7 +149,7 @@ var pointerMoveHandler = function (evt) {
   if (evt.dragging) {
     return;
   }
-  var helpMsg = 'clicker pour commencer à déssiner';
+  var helpMsg = 'Cliquer pour poser le premier sommet de l’aire';
   var tooltipCoord = evt.coordinate;
 
   if (sketch) {
@@ -196,12 +196,24 @@ var draw = new ol.interaction.Draw({
 });
 
 
+// Finalise le polygone en cours au clic droit pendant la numérisation
+function finalizeOnRightClick(evt) {
+  if (sketch) {
+    evt.originalEvent.preventDefault();
+    draw.finishDrawing();
+  }
+}
+
 function addInteraction() {
   map.un("singleclick", mapOnClick);
 
   createHelpTooltip();
   createMeasureTooltip();
   map.addInteraction(draw);
+  // curseur en croix : on attend un clic pour poser un sommet
+  map.getViewport().style.cursor = 'crosshair';
+  // le clic droit finalise la numérisation
+  map.on('contextmenu', finalizeOnRightClick);
   draw.on('drawstart',
     function (evt) {
       map.un("singleclick", mapOnClick);
@@ -213,6 +225,8 @@ function addInteraction() {
     function (evt) {
       measureTooltipElement.className = 'tooltip tooltip-static';
       measureTooltip.setOffset([0, -7]);
+      // rappel de suppression dans l'infobulle
+      measureTooltipElement.innerHTML += '<br /><small><i>Cliquez sur l’icône corbeille pour supprimer les calculs d’aire</i></small>';
       // unset sketch
       sketch = null;
       // unset tooltip so that a new one can be created
@@ -281,6 +295,8 @@ function supprimeurOnclick(evt) {
   vectorSource.clear();
   map.removeInteraction(draw);
   map.removeOverlay(helpTooltip);
+  map.un('contextmenu', finalizeOnRightClick);
+  map.getViewport().style.cursor = '';
   $(".tooltip-static").detach();
 
   map.on("singleclick", mapOnClick);
@@ -296,6 +312,8 @@ function mesureurOnclick(evt) {
   else {
     map.removeOverlay(helpTooltip);
     map.removeInteraction(draw);
+    map.un('contextmenu', finalizeOnRightClick);
+    map.getViewport().style.cursor = '';
     map.on("singleclick", mapOnClick);
 
   }
