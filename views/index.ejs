@@ -128,6 +128,23 @@
 </div>
 
 <div id="listappel" class="col-sm-3" style="display:none">
+    <!-- fenêtre d'interrogation : hauteur adaptée à l'écran (max 60% de la hauteur)
+         avec ascenseur sur les résultats quand la liste est longue -->
+    <style>
+        #listappel .ibox {
+            max-height: 60vh;
+            display: flex;
+            flex-direction: column;
+        }
+        #listappel .ibox-content {
+            overflow-y: auto;
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+        @media (max-height: 600px) {
+            #listappel .ibox { max-height: 50vh; }
+        }
+    </style>
     <div class="ibox float-e-margins">
         <div class="ibox-title">
             <h5>Aires présentes sur cette zone</h5>
