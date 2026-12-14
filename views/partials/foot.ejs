@@ -1,17 +1,29 @@
 <!-- Pied de page, contient le pied de page, la déclaration des fichiers JS et l'appel des modals -->
 
-<!-- Sidebar de droite : toujours ouverte par défaut, dockée contre le bord droit,
-     poignée #geoinaoSidebarToggle pour la rabattre / la rouvrir.
+<!-- Sidebar de droite : pleine hauteur (de haut en bas), le cadre principal
+     (barre de menu + carte) se redimensionne pour occuper l'espace restant.
+     Poignée #geoinaoSidebarToggle pour rabattre / rouvrir le panneau.
      Styles forcés (!important) pour prévaloir sur le thème inspinia. -->
 <style>
+    /* le cadre principal (navbar + carte) laisse la place au panneau */
+    body.geoinao-sidebar-open #page-wrapper {
+        margin-right: 300px;
+    }
+
+    #page-wrapper {
+        transition: margin-right 0.3s ease;
+    }
+
+    /* panneau docké à droite, de haut en bas */
     #right-sidebar {
         position: fixed !important;
-        top: 60px !important;
+        top: 0 !important;
         bottom: 0 !important;
         right: 0 !important;
         left: auto !important;
         width: 300px !important;
         max-width: 85vw !important;
+        height: 100vh !important;
         margin: 0 !important;
         z-index: 999 !important;
         display: block !important;
@@ -22,7 +34,7 @@
         transition: transform 0.3s ease;
     }
 
-    /* état rabattu : la sidebar glisse hors écran vers la droite */
+    /* état rabattu : le panneau glisse hors écran vers la droite */
     #right-sidebar.geoinao-closed {
         transform: translateX(105%);
     }
@@ -33,7 +45,7 @@
     }
 
     /* poignée de repli collée au bord droit de l'écran ;
-       positionnée dynamiquement par le script (bord de la sidebar quand ouverte) */
+       positionnée dynamiquement par le script (bord du panneau quand ouvert) */
     #geoinaoSidebarToggle {
         position: fixed;
         top: 50%;
@@ -148,7 +160,7 @@
 
 </div>
 
-<!-- Poignée pour rabattre / rouvrir la sidebar des couches -->
+<!-- Poignée pour rabattre / rouvrir le panneau des couches -->
 <button id="geoinaoSidebarToggle" type="button" title="Afficher / masquer le panneau des couches" aria-label="Afficher ou masquer le panneau des couches">
     <i class="fa fa-chevron-right" id="geoinaoSidebarToggleIcon"></i>
 </button>
@@ -216,8 +228,10 @@
 
 <script type="text/javascript">
     /**
-     * Sidebar des couches : ouverte par défaut, dockée à droite,
-     * rabattable via la poignée #geoinaoSidebarToggle.
+     * Panneau des couches : pleine hauteur, docké à droite ;
+     * le cadre principal (barre de menu + carte) se redimensionne
+     * (marge droite animée) pour ne pas être recouvert.
+     * Rabattable via la poignée #geoinaoSidebarToggle.
      * L'état (ouvert/rabattu) est mémorisé dans le navigateur.
      */
     $(function () {
@@ -227,9 +241,10 @@
         var $toggle = $('#geoinaoSidebarToggle');
         var $icon = $('#geoinaoSidebarToggleIcon');
 
-        /** applique l'état ouvert/rabattu et place la poignée */
+        /** applique l'état ouvert/rabattu, redimensionne le cadre principal et place la poignée */
         function setSidebarOpen(open) {
             $sidebar.toggleClass('geoinao-closed', !open);
+            $('body').toggleClass('geoinao-sidebar-open', open);
             $toggle.css('right', open ? SIDEBAR_WIDTH + 'px' : '0');
             $icon.removeClass('fa-chevron-right fa-chevron-left')
                  .addClass(open ? 'fa-chevron-right' : 'fa-chevron-left');
@@ -248,8 +263,7 @@
             setSidebarOpen($sidebar.hasClass('geoinao-closed'));
         });
 
-        /* l'ancien bouton du menu (icône "tasks") pilote désormais la même poignée,
-           sans déclencher le comportement interne du thème */
+        /* l'ancien bouton du menu (icône "tasks") pilote désormais la même poignée */
         $(document).on('click', '#sidebarmenu, .right-sidebar-toggle.navbar-toggle', function (e) {
             e.stopImmediatePropagation();
             e.preventDefault();
