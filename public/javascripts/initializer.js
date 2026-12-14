@@ -122,8 +122,8 @@ var vector = new ol.layer.Vector({
   })
 });
 
-// ellipsoïde WGS84 pour le calcul géodésique
-var wgs84Sphere = new ol.Sphere(6378137);
+// calcul géodésique : ol.Sphere.getArea est une méthode STATIQUE dans OpenLayers 4.x
+// (elle calcule l'aire sphérique sur le rayon donné, ici l'ellipsoïde WGS84)
 
 // Currently drawn feature.
 var sketch;
@@ -259,12 +259,12 @@ function createMeasureTooltip() {
 // Calcul de l'aire : GÉODÉSIQUE en WGS84, précis en m².
 // On clone le polygone (transform modifie la géométrie) puis on le
 // transforme de la projection de la carte (3857) vers EPSG:4326.
-// ol.Sphere#getArea calcule l'aire sur l'ellipsoïde, indépendamment de la
-// distortion de Web Mercator.
+// ol.Sphere.getArea (statique en OL4) calcule l'aire sur la sphère WGS84,
+// indépendamment de la distortion de Web Mercator.
 var formatArea = function (polygon) {
   var sourceProj = map.getView().getProjection(); // EPSG:3857
   var geom = polygon.clone().transform(sourceProj, 'EPSG:4326'); // WGS84
-  var area = Math.abs(wgs84Sphere.getArea(geom)); // aire géodésique en m²
+  var area = Math.abs(ol.Sphere.getArea(geom, { radius: 6378137 })); // aire géodésique en m²
   var output;
   if (area > 10000) {
     // en hectares au dessus de 10 000 m²
