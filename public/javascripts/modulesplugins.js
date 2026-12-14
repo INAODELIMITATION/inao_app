@@ -8,25 +8,6 @@
 
 /**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @function GeoportailConfig
- * @description configuration du geoportail et lancement application
- */
-/*function GeoportailConfig(){
- try {
-        Gp.Services.getConfig({
-            //serverUrl: "/javascripts/autoconf/local.json", //local
-            serverUrl: "/GPautoconf/autoconf-https.json", //server
-            callbackSuffix: "",
-            onSuccess: initialisation,
-            onFailure: fail,
-        });
-    } catch (error) {
-        fail();
-    }
-}*/
-
-/**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function initialisation
  * @description Fonction d'initialisation de notre carte lors du lancement de l'application
  */
@@ -50,7 +31,6 @@ function initialisation() {
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', true);
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 0.7, 'PCI Vecteur', false);
         setIgnLayer('https://data.geopf.fr/wmts','LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', 0.7, 'Limites Administratives', true);
-        //e8jtt8d9vd9bi15uy3g56jx3
 
     } catch (error) {
         console.log(error);
@@ -145,12 +125,6 @@ function setIgnLayer(url,name, opacity, libelle, visibility) {
     map.addLayer(
         new ol.layer.Tile({
             name: name,
-            /*source: new ol.source.GeoportalWMTS({
-                layer: name,
-                olParams: {
-                    format: format
-                }
-            })*/
             source : new ol.source.WMTS({
                 url: url,
                 layer: name,
@@ -227,12 +201,6 @@ function appendIgnparams(name, libelle, visibility) {
         inp = ' <input type="checkbox"    name="collapsemenu" class="onoffswitch-checkbox" id="' + little + '">';
     }
 
-    /**
-     * @description crée une ligne contenant les parametres de la couche
-     * @param {string} little nom de la couche réduit
-     * @param {string} inp ligne contenant le visibility switcher
-     *
-     */
     appendIgn(libelle, little, inp, name, visibility);
 
 }
@@ -380,11 +348,12 @@ function storagedeleterOther(id) {
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function LayerCreator
  * @description crée une couche d'appellation (aire géo, API/ZPI et/ou aire parcellaire)
+ * sans recentrer la vue : le zoom courant est conservé
  * @param {Array} data id nom et type de la couche
  */
 function LayerCreator(data) {
     let color = RandomcolorHexRgba();
-    createAppelationRow(data);
+    createAppelationRow(data, color.hex1);
     aire_geoCreator(data.id_aire, color.hex1);
     aire_apiCreator(data.id_aire, color.hex1);
     aire_parcellaireCreator(data.id_aire, color);
@@ -407,15 +376,6 @@ function aire_geoCreator(id_aire, color) {
                 '' + rowInexistant("Aire Geographique")
             );
         } else {
-            $("#geoextend" + id_aire).on('click', () => {
-                try {
-                    let extent = getLayer("geo" + id_aire).getSource().getExtent();
-                    map.getView().fit(extent, map.getSize());
-                    map.updateSize();
-                } catch (e) {
-                    console.log(e);
-                }
-            });
             /**création de l'aire géographique */
             makeLayerTypeByCoord(aire_geo[0].geom, color, "geo", aire_geo[0].id_aire);
             /**Paramétres couleur et visibilité */
@@ -451,7 +411,7 @@ function aire_apiCreator(id_aire, color) {
 /**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function tileLayerCreator
- * @description crée une couche de vectorTile
+ * @description crée une couche de vectorTile (sans recentrage automatique)
  * @param {*} data parametre de la couche 
  * @param {*} color couleur
  */
@@ -470,7 +430,6 @@ function tileLayerCreator(data, color) {
                 }
             }),
         }));
-        getextent(data.id_aire);
     } catch (e) {
         swal({
             title: "ERREUR lors du chargement de la couche : " + data.lbl_aire + " " + e,
@@ -650,7 +609,6 @@ function layerRemover(nom) {
         }
         map.updateSize();
 
-        //toastr.error('Couche retiré avec succès', 'Suppression de la couche');
     } catch (error) {
         console.log(error);
     }
@@ -724,10 +682,52 @@ function changeAireColorDashed(layerName, code) {
     }
 }
 
+/**
+ * @function changeAppellationColor
+ * @description change la couleur de TOUTES les aires d'une appellation
+ * (aire parcellaire, aire géographique et API/ZPI) : le bouton couleur est commun au groupe
+ * @param {number} id_aire id de la zone
+ * @param {string} hex couleur en hexadécimal (aires géo et API/ZPI)
+ * @param {string} rgba couleur en rgba (aire parcellaire)
+ */
+function changeAppellationColor(id_aire, hex, rgba) {
+    changeAireColor("geo" + id_aire, hex);
+    changeAireColorDashed("api" + id_aire, hex);
+    tileLayerColorChanger(id_aire, "airePar" + id_aire, rgba);
+}
+
+/**
+ * @function zoomAppellationGroup
+ * @description zoome sur l'étendue globale d'une appellation (toutes ses aires)
+ * @param {number} id_aire id de la zone
+ */
+function zoomAppellationGroup(id_aire) {
+    let extent = null;
+    ["geo", "api"].forEach(prefix => {
+        let layer = getLayer(prefix + id_aire);
+        if (layer != undefined) {
+            let e = layer.getSource().getExtent();
+            if (extent == null) {
+                extent = e;
+            } else {
+                extent = ol.extent.extend(extent, e);
+            }
+        }
+    });
+    if (extent != null && !ol.extent.isEmpty(extent)) {
+        map.getView().fit(extent, map.getSize());
+        map.updateSize();
+    } else {
+        /**pas d'aire géo ni API/ZPI chargée : repli sur l'étendue parcellaire (serveur) */
+        getextent(id_aire);
+    }
+}
+
 
 /**
  *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function makeLayerTypeByCoord crée une couche à partir de données GEOJSON
+ * sans recentrer la vue : le zoom courant est conservé
  * @param {GeoJSON} coord coordonnée de la couche
  * @param {string} couleur couleur que prendra la couche
  * @param {string} type type de couche
@@ -751,9 +751,6 @@ function makeLayerTypeByCoord(coord, couleur, type, id) {
             }),
             style: styleColorStroke(couleur),
         }));
-        let extent = getLayer(name).getSource().getExtent();
-        map.getView().fit(extent, map.getSize());
-        map.updateSize();
     } catch (e) {
         console.log("erreur " + e);
     }
@@ -762,7 +759,8 @@ function makeLayerTypeByCoord(coord, couleur, type, id) {
 
 /**
  * @function makeLayerTypeByCoordDashed crée une couche à partir de données GEOJSON,
- * avec un rendu en pointillé (utilisé pour les aires API/ZPI)
+ * avec un rendu en pointillé (utilisé pour les aires API/ZPI),
+ * sans recentrer la vue : le zoom courant est conservé
  * @param {GeoJSON} coord coordonnée de la couche
  * @param {string} couleur couleur que prendra la couche
  * @param {string} type type de couche
@@ -786,9 +784,6 @@ function makeLayerTypeByCoordDashed(coord, couleur, type, id) {
             }),
             style: styleColorStrokeDash(couleur),
         }));
-        let extent = getLayer(name).getSource().getExtent();
-        map.getView().fit(extent, map.getSize());
-        map.updateSize();
     } catch (e) {
         console.log("erreur " + e);
     }
@@ -1120,15 +1115,9 @@ function makepositionTable(tab) {
 
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @function makeAppelList
- * @description liste des appellations à un endroit
- * @param {Array} coordinate  coordonnée de l'endroit cliqué
- */
-/**
  * @function makeAppelList
  * @description après un clic sur la carte : propose à l'utilisateur
- * d'interroger les aires parcellaires ou les aires géographiques.
+ * d'interroger les aires parcellaires, les aires géographiques ou API/ZPI.
  * @param {Array} coordinate coordonnée de l'endroit cliqué
  */
 var lastClickCoordinate = null;

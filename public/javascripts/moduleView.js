@@ -47,52 +47,82 @@ function hidePopup() {
 /**
  * @function createAppelationRow
  * @author Jean Roger NIGOUMI Guiala
- * @description crée une ligne pour les parametre d'une appellation chargée
- * @param {*} data 
+ * @description crée l'encart d'une appellation chargée, avec une apparence moderne.
+ * L'encart prend la couleur de l'appellation (bande latérale + pastille).
+ * Boutons communs au groupe : couleur (pinceau) et zoom (repère).
+ * Le bouton info est commenté (liens SIQOS hors service).
+ * Seul le bouton œil (visibilité) reste propre à chaque aire.
+ * @param {Object} data id et libellé de l'appellation
+ * @param {string} color couleur (hexadécimal) affectée à l'appellation
  */
-function createAppelationRow(data) {
+function createAppelationRow(data, color) {
     $("#couches").prepend(
-        '<li class="success-element" id="couche' + data.id_aire + '">' +
-        '<h3 class="text-center">' + data.lbl_aire +
-        ' <a id="lien' + data.id_aire + '" href="#" type="button" class=" btn btn-outline btn-xs btn-circle   btn-info"  >' +
-        ' <i class="fa fa-1x fa-info"> </i>' +
-        ' </a>' +
-        '</h3>' +
-        '<div id="options' + data.id_aire + '">' +
+        '<li class="success-element geoinao-card" id="couche' + data.id_aire + '"' +
+        ' style="border-left: 5px solid ' + color + '; border-radius: 4px; margin: 0 0 10px 0; padding: 10px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.08); list-style: none;">' +
+        '<div style="display: flex; align-items: center; justify-content: space-between;">' +
+        '<h3 style="margin: 0; font-size: 14px; font-weight: 600; color: #676a6c; line-height: 1.3;">' + data.lbl_aire + '</h3>' +
+        '<span title="couleur de l\'appellation" style="flex: none; width: 12px; height: 12px; border-radius: 50%; display: inline-block; background: ' + color + '; border: 1px solid rgba(0,0,0,0.15);"></span>' +
         '</div>' +
-        '<div class="agile-detail">' +
-        ' <a href="#" type="button" class=" btn btn-xs  btn-rounded btn-info" style="visibility: hidden;" >' +
-        ' <i class="fa fa-1x fa-info-circle"></i>' +
+        /* bouton info (liens réglementaires hors service) : conservé en commentaire
+        '<a id="lien' + data.id_aire + '" href="#" type="button" class="btn btn-outline btn-xs btn-circle btn-info">' +
+        ' <i class="fa fa-1x fa-info"></i>' +
+        '</a>' +
+        */
+        '<div id="options' + data.id_aire + '" style="margin: 8px 0;">' +
+        '</div>' +
+        '<div class="agile-detail" style="border-top: 1px solid #e7eaec; padding-top: 8px; margin-top: 2px;">' +
+        ' <a href="#" id="cpApp' + data.id_aire + '" class="painter btn btn-xs btn-success" title="Couleur (toutes les aires de l\'appellation)">' +
+        ' <i class="fa fa-1x fa-paint-brush"></i>' +
         ' </a>' +
-        ' <a href="#" id="coucheDelete' + data.id_aire + '" class="pull-right btn btn-xs   btn-danger" >' +
+        ' <a href="#" id="appZoom' + data.id_aire + '" class="btn btn-xs btn-primary" title="Zoom sur l\'appellation">' +
+        ' <i class="fa fa-1x fa-map-marker"></i>' +
+        ' </a>' +
+        ' <a href="#" id="coucheDelete' + data.id_aire + '" class="pull-right btn btn-xs btn-danger" title="Supprimer l\'appellation">' +
         ' <i class="fa fa-1x fa-trash"></i>' +
         ' </a>' +
         '</div>' +
         ' </li>'
     );
-    coucheAppellationParams(data);
+    coucheAppellationParams(data, color);
 }
 
 /**
  * @author Jean Roger NIGOUMI Guiala
  * @function coucheAppellationParams
- * @description parametre jquery pour l'interaction avec les fonctions au click
+ * @description parametre jquery pour l'interaction avec les fonctions au click.
+ * Boutons communs au groupe : couleur et zoom.
  * @param {Object} data 
+ * @param {string} color couleur (hexadécimal) de l'appellation
  */
-function coucheAppellationParams(data) {
+function coucheAppellationParams(data, color) {
+    /* bouton info : liens SIQOS hors service, laissé désactivé
     $("#lien" + data.id_aire).on('click', () => {
         getlien(data.id_aire, lien => {
-            console.log("a jour");
             let win = window.open("" + lien.lien_reglement + "");
             if (win) {
-                //Browser has allowed it to be opened
                 win.focus();
             } else {
-                //Browser has blocked it
                 alert('Autorisez les popup our ce site');
             }
         });
     });
+    */
+
+    /** couleur commune à toutes les aires de l'appellation */
+    $('#cpApp' + data.id_aire).css({ 'background-color': color });
+    $('#cpApp' + data.id_aire + '').colorpicker().on('changeColor', function (e) {
+        changeAppellationColor(data.id_aire, e.color.toString('hex'), e.color.toString('rgba'));
+        $('#cpApp' + data.id_aire).css({ 'background-color': e.color.toString('hex') });
+        /** l'encart prend la nouvelle couleur */
+        $('#couche' + data.id_aire).css({ 'border-left-color': e.color.toString('hex') });
+        $('#couche' + data.id_aire).find('span[title="couleur de l\'appellation"]').css({ 'background': e.color.toString('hex') });
+    });
+
+    /** zoom commun : étendue globale de l'appellation */
+    $("#appZoom" + data.id_aire).on('click', () => {
+        zoomAppellationGroup(data.id_aire);
+    });
+
     $("#coucheDelete" + data.id_aire).on('click', () => {
         deleteAppelationRow(data.id_aire);
     });
@@ -111,20 +141,15 @@ function rowInexistant(typeAire) {
 /**
  * @function airegeoRow
  * @author Jean Roger NIGOUMI Guiala
- * @description crée une ligne pour les parametres de la couche aire geographique
+ * @description crée une ligne pour l'aire geographique : seul le bouton œil
+ * (visibilité) est propre à chaque aire
  * @param {number} id_aire 
  */
 function airegeoRow(id_aire) {
     let a =
         '<span><strong>Aire géographique:&nbsp;</strong>' +
-        ' <a  href="#" class=" btn btn-xs btn-white" id="visGeo' + id_aire + '" >' +
+        ' <a  href="#" class=" btn btn-xs btn-white" id="visGeo' + id_aire + '" title="Afficher / masquer l\'aire géographique">' +
         ' <i id="fageo' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
-        ' </a>' +
-        ' <a href="#" id="cpgeo' + id_aire + '" class="painter btn btn-xs btn-success" >' +
-        ' <i class="fa fa-1x fa-paint-brush"></i>' +
-        ' </a>' +
-        ' <a href="#"  class=" btn btn-xs btn-primary" id="geoExtend' + id_aire + '">' +
-        ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
         '</span><br><br>';
 
@@ -134,22 +159,15 @@ function airegeoRow(id_aire) {
 
 /**
  * @function aireAPIRow
- * @description crée une ligne pour les parametres de la couche API/ZPI,
- * mise en forme identique aux aires géographique et parcellaire
- * (retour a la ligne systématique, quel que soit l'ordre d'arrivée des réponses ajax)
+ * @description crée une ligne pour l'aire API/ZPI : seul le bouton œil
+ * (visibilité) est propre à chaque aire
  * @param {number} id_aire 
  */
 function aireAPIRow(id_aire) {
     let a =
         '<span><strong>API/ZPI:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</strong>' +
-        ' <a  href="#" class=" btn btn-xs btn-white" id="visApi' + id_aire + '" >' +
+        ' <a  href="#" class=" btn btn-xs btn-white" id="visApi' + id_aire + '" title="Afficher / masquer l\'aire API/ZPI">' +
         ' <i id="faapi' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
-        ' </a>' +
-        ' <a href="#" id="cpapi' + id_aire + '" class="painter btn btn-xs btn-success" >' +
-        ' <i class="fa fa-1x fa-paint-brush"></i>' +
-        ' </a>' +
-        ' <a href="#"  class=" btn btn-xs btn-primary" id="apiExtend' + id_aire + '">' +
-        ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
         '</span><br><br>';
 
@@ -160,20 +178,15 @@ function aireAPIRow(id_aire) {
 /**
  * @function airePaRow
  * @author Jean Roger NIGOUMI Guiala
- * @description crée une ligne pour les parametres de la couche aire parcellaires
+ * @description crée une ligne pour l'aire parcellaire : seul le bouton œil
+ * (visibilité) est propre à chaque aire
  * @param {number} id_aire 
  */
 function airePaRow(id_aire) {
     let message =
         '<span><strong>Aire parcellaire:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</strong>' +
-        ' <a  href="#" class=" btn btn-xs btn-white" id="visPar' + id_aire + '">' +
+        ' <a  href="#" class=" btn btn-xs btn-white" id="visPar' + id_aire + '" title="Afficher / masquer l\'aire parcellaire">' +
         ' <i id="fa' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
-        ' </a>' +
-        ' <a href="#" id="cp' + id_aire + '" class="painter btn btn-xs btn-success ">' +
-        ' <i class="fa fa-1x fa-paint-brush"></i>' +
-        ' </a>' +
-        ' <a href="#" id="parExtend' + id_aire + '" class=" btn btn-xs btn-primary">' +
-        ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
         '</span><br><br>';
 
@@ -184,26 +197,16 @@ function airePaRow(id_aire) {
  * @function aireParcParams
  * @author Jean Roger NIGOUMI Guiala
  * @description Initialise les parametres de la couche aire parcellaire
+ * (visibilité uniquement : couleur et zoom sont communs au groupe)
  * @param {Object} data la zone cherchée
  * @param {Object} color la couleur (rgba, hex)
  */
 function aireParcParams(data, color) {
-    let name = "airePar" + data.id_aire;
     $("#options" + data.id_aire).append(
         '' + airePaRow(data.id_aire)
     );
     $("#visPar" + data.id_aire).on('click', () => {
         layerVisibilitySwitcher(data.id_aire, 'fa', 'airePar');
-    });
-
-    $("#parExtend" + data.id_aire).on('click', () => {
-        getextent(data.id_aire);
-    });
-    $('#cp' + data.id_aire).css({ 'background-color': color.hex1 });
-    $('body').css('overflow', 'hidden'); //solution temporaire
-    $('#cp' + data.id_aire + '').colorpicker().on('changeColor', function (e) {
-        tileLayerColorChanger(data.id_aire, name, e.color.toString('rgba'));
-        $('#cp' + data.id_aire).css({ 'background-color': e.color.toString('hex') });
     });
 }
 
@@ -211,6 +214,7 @@ function aireParcParams(data, color) {
  * @function airegeoParams
  * @author Jean Roger NIGOUMI Guiala
  * @description Initialise les parametres de la couche aire géographique
+ * (visibilité uniquement : couleur et zoom sont communs au groupe)
  * @param {number} id_aire l'id de la zone
  * @param {string} color la couleur 
  */
@@ -218,26 +222,15 @@ function airegeoParams(id_aire, color) {
     $("#options" + id_aire).prepend(
         '' + airegeoRow(id_aire)
     );
-    let name = "geo" + id_aire;
     $("#visGeo" + id_aire).on('click', () => {
         layerVisibilitySwitcher(id_aire, 'fageo', 'geo');
     });
-    $("#geoExtend" + id_aire).on('click', () => {
-        zoomExtentVectorLayer("geo" + id_aire);
-    });
-    $('#cpgeo' + id_aire).css({ 'background-color': color });
-    $('#cpgeo' + id_aire + '').colorpicker().on('changeColor', function (e) {
-        changeAireColor(name, e.color.toString('hex'));
-        $('#cpgeo' + id_aire).css({ 'background-color': e.color.toString('hex') });
-    });
-
-
 }
 
 /**
  * @function aireAPIParams
  * @description Initialise les parametres de la couche API/ZPI
- * (même interface que l'aire géographique : couleur, visibilité, zoom)
+ * (visibilité uniquement : couleur et zoom sont communs au groupe)
  * @param {number} id_aire l'id de la zone
  * @param {string} color la couleur 
  */
@@ -245,20 +238,9 @@ function aireAPIParams(id_aire, color) {
     $("#options" + id_aire).append(
         '' + aireAPIRow(id_aire)
     );
-    let name = "api" + id_aire;
     $("#visApi" + id_aire).on('click', () => {
         layerVisibilitySwitcher(id_aire, 'faapi', 'api');
     });
-    $("#apiExtend" + id_aire).on('click', () => {
-        zoomExtentVectorLayer("api" + id_aire);
-    });
-    $('#cpapi' + id_aire).css({ 'background-color': color });
-    $('#cpapi' + id_aire + '').colorpicker().on('changeColor', function (e) {
-        changeAireColorDashed(name, e.color.toString('hex'));
-        $('#cpapi' + id_aire).css({ 'background-color': e.color.toString('hex') });
-    });
-
-
 }
 
 /**
@@ -446,10 +428,8 @@ function advanceForm() {
  */
 function formLoader(option) {
     $("#formloader").empty();
-    $("#formloader").hide();
     $("#resultat").hide();
     if (option == "commune" || option == "parcelle") {
-        $("#formloader").show();
         $("#formloader").append(advanceForm() + '');
     }
 
@@ -557,7 +537,6 @@ function errorParcelleSearch(option) {
 /**
  * @author Jean Roger NIGOUMI Guiala
  * @function appendParcelle
- * @author Jean Roger NIGOUMI Guiala
  * @description ajoute la parcelle menu couche
  * @param {Object} parcelle 
  */
