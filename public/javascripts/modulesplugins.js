@@ -49,7 +49,8 @@ function initialisation() {
         console.log(error);
     }
 
-    LoadLayers();
+    LoadLayers()
+;
 
     //map.getView().fit(extent, map.getSize());
 
@@ -80,8 +81,7 @@ function createOSM(name, libelle, visibility, opacity) {
         name: name,
         source: new ol.source.OSM({
             url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-            attributions: "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors",
-            crossOrigin: "anonymous"
+            attributions: "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors"
         }),
         opacity: opacity,
         visible: visibility
@@ -114,7 +114,8 @@ function fail() {
 function checkformat(name) {
     let format;
     switch (name) {
-        case "CADASTRALPARCELS.PARCELS": { format= "image/png"; break;}
+        case "CADASTRALPARCELS.PARCELS": { format= "image/png
+"; break;}
         case "HR.ORTHOIMAGERY.ORTHOPHOTOS": { format= "image/jpeg"; break;}
         case "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2": { format= "image/png"; break;}
         case "CADASTRALPARCELS.PARCELLAIRE_EXPRESS": { format= "image/png"; break;}
@@ -164,7 +165,8 @@ function setIgnLayer(url,name, opacity, libelle, visibility) {
                         1222.9924525628203,
                         611.4962262814101,
                         305.74811314070485,
-                        152.87405657035254,
+                        152.87405657035
+254,
                         76.43702828517625,
                         38.218514142588134,
                         19.109257071294063,
@@ -219,7 +221,8 @@ function appendIgnparams(name, libelle, visibility) {
         inp = ' <input type="checkbox" checked  name="collapsemenu" class="onoffswitch-checkbox" id="' + little + '">';
     } else {
         inp = ' <input type="checkbox"    name="collapsemenu" class="onoffswitch-checkbox" id="' + little + '">';
-    }
+    
+}
 
     /**
      * @description crée une ligne contenant les parametres de la couche
@@ -291,7 +294,8 @@ function successMessage(libelle, valeur) {
         toastr.options = {
             closeButton: true,
             progressBar: true,
-            showMethod: 'slideDown',
+            showMe
+thod: 'slideDown',
             timeOut: 2500
         };
         toastr.success(libelle, valeur);
@@ -365,7 +369,8 @@ function storagedeleterAppel(id_aire) {
 function storagedeleterOther(id) {
     let layersData = JSON.parse(window.localStorage.getItem("layers"));
     if (layersData) {
-        let filtered = layersData.filter(layer => layer.id != id);
+        let filtered = layersData.filter(layer 
+=> layer.id != id);
         window.localStorage.setItem("layers", JSON.stringify(filtered));
     }
 }
@@ -427,7 +432,8 @@ function aire_geoCreator(id_aire, color) {
  * @param {*} color couleur
  */
 function tileLayerCreator(data, color) {
-    let name = "airePar" + data.id_aire;
+    let name = "airePar" + 
+data.id_aire;
     try {
         map.addLayer(new ol.layer.VectorTile({
             opacity: 0.8,
@@ -493,7 +499,8 @@ function getAireParcellaire(id_aire, callback) {
 /**
  *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function addRequest
- * @description ajoute dans la table request la requete de l'utilisateur
+ * @
+description ajoute dans la table request la requete de l'utilisateur
  * @param {int} id_aire id de la zone
  */
 function addRequest(id_aire) {
@@ -573,7 +580,8 @@ function airegeoExist(id_aire, callback) {
 /**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function getLayer
- * @description Retourne la couche vectorielle en fonction de son nom
+ 
+* @description Retourne la couche vectorielle en fonction de son nom
  * @param {String} name nom de la couche
  */
 function getLayer(name) {
@@ -645,7 +653,8 @@ function changeAireColor(layerName, code) {
     if (layer != undefined) {
 
         let style = styleColorStroke(code);
-        layer.setStyle((feature => {
+        layer.se
+tStyle((feature => {
             return style;
         }));
         map.updateSize();
@@ -709,7 +718,8 @@ function deleteAire(id_aire, type) {
     if (type == "par") {
         getAireParcellaire(id_aire, aire => {
             if (aire != false) {
-                let nom = "airePar" + id_aire;
+                let nom = "airePar" + 
+id_aire;
                 layerRemover(nom);
             }
         });
@@ -792,7 +802,8 @@ function AjaxParcelle() {
 function makeCommune(insee) {
     /**on récupére la commune et callback pour appeller la fonction qui crée la commune */
     fetchCommune(insee, commune => {
-        makeLayerTypeByCoord(commune.geom, "#f8ac59", "com", commune.code_insee);
+        makeLay
+erTypeByCoord(commune.geom, "#f8ac59", "com", commune.code_insee);
         /**on crée la ligne pour la commune */
         SearchRow(commune, "commune");
     });
@@ -871,7 +882,8 @@ function loadParcelle(id) {
  */
 function changeIndexLayer(nom, position) {
     try {
-        let couche = getLayer(nom);
+        let couche = getLayer(nom)
+;
         couche.setZIndex(position);
     } catch (error) {
         console.log(error);
@@ -935,7 +947,8 @@ function changeIndexParcellaire(element) {
  * @param {JSON} element  element qui change de position
  */
 function changeIndexAireGeo(element) {
-    airegeoExist(parseInt(element.id_aire), aire => {
+    airegeoExist(parseInt(
+element.id_aire), aire => {
         if (aire == false) {
         } else {
             changeIndexLayer("geo" + element.id_aire, element.position);
@@ -1007,7 +1020,8 @@ function makepositionTable(tab) {
 
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger
+ NIGOUMI Guiala <mail@jrking-dev.com>
  * @function makeAppelList
  * @description liste des appellations à un endroit
  * @param {Array} coordinate  coordonnée de l'endroit cliqué
@@ -1081,7 +1095,8 @@ function getlien(id_aire, callback) {
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function ajaxSearch
  * @description recupère la liste des appellations qui correspondent au terme entré
- * @param {string} query terme tapé par l'utilisateur
+ * @param {str
+ing} query terme tapé par l'utilisateur
  * @param {callback} callback fonction qui va gérer le resultat
  */
 function ajaxSearch(query, callback) {
@@ -1113,38 +1128,6 @@ function makeappelData(item,libelle) {
     };
 }
 
-/**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @function createAndSaveAppellation
- * @description crée la couche appellation et enregistre dans le navigateur
- * @param {JSON} data 
- */
-function createAndSaveAppellation(data){
-    try {
-        LayerCreator(data);
-        storageAdder(data);
+/*
 
-    } catch (error) {
-        console.log(error);
-    }
-
-}
-
-/**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @function ajaxCommune
- * @description recupère la liste des communes
- * @param {string} query terme saisi
- * @param {callback} callback fonction qui gère le resultat
- */
-function ajaxCommune(query,callback){
-    $.ajax({
-        url: "/communes/",
-        data: 'commune=' + query,
-        dataType: "json",
-        type: "POST",
-        success:  (data) => {
-            callback(data);
-        }
-    });
-}
+... [Content truncated]
