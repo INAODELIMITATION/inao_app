@@ -188,7 +188,9 @@
         padding: 0 !important;
     }
 
-    /* carte "verre dépoli" à la manière d'un panneau macOS */
+    /* carte "verre dépoli" à la manière d'un panneau macOS.
+       overflow visible : les listes déroulantes (autocomplete) doivent
+       pouvoir dépasser du panneau pour rester lisibles */
     #popup .geoinao-search-panel {
         background: rgba(255, 255, 255, 0.92);
         -webkit-backdrop-filter: blur(14px);
@@ -196,7 +198,7 @@
         border: 1px solid rgba(0, 0, 0, 0.08);
         border-radius: 14px;
         box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.08);
-        overflow: hidden;
+        overflow: visible;
         animation: geoinaoPanelIn 0.28s cubic-bezier(0.32, 0.72, 0.35, 1);
     }
 
@@ -248,11 +250,29 @@
         color: #ed5565;
     }
 
-    /* corps : zone de saisie + résultats, avec ascenseur si besoin */
+    /* corps : zone de saisie + résultats.
+       Pas d'ascenseur ici : il couperait les listes déroulantes ;
+       seuls les résultats (#popup .tailleur) défilent en interne */
     #popup .geoinao-search-body {
         padding: 14px 16px 16px 16px;
-        max-height: calc(100vh - 140px);
+        max-height: none;
+        overflow: visible;
+    }
+
+    /* listes déroulantes d'autocomplete : elles dépassent du panneau,
+       restent au-dessus de la carte et défilent si longues */
+    #popup ul.typeahead {
+        max-height: 320px;
         overflow-y: auto;
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        font-size: 13px;
+    }
+
+    #popup ul.typeahead li > a {
+        padding: 6px 12px;
     }
 
     /* champs et sélecteur modernisés */
