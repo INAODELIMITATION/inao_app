@@ -83,6 +83,10 @@ function hidePopup() {
  * @param {string} color couleur (hexadécimal) affectée à l'appellation
  */
 function createAppelationRow(data, color) {
+    /** une couche est ajoutée : on déplie le dock pour la rendre visible */
+    if (typeof window.geoinaoOpenSidebar === 'function') {
+        window.geoinaoOpenSidebar();
+    }
     $("#couches").prepend(
         '<li class="geoinao-card" id="couche' + data.id_aire + '"' +
         ' style="list-style: none; margin: 0 0 6px 0; padding: 7px 9px 6px 10px; background: #ffffff;' +
@@ -704,6 +708,10 @@ function searchParcelle() {
 function SearchRow(data, type) {
     let element = returnElement(data, type);
     let str = type.substring(0, 3);
+    /** une couche est ajoutée : on déplie le dock pour la rendre visible */
+    if (typeof window.geoinaoOpenSidebar === 'function') {
+        window.geoinaoOpenSidebar();
+    }
     /** couleur initiale des couches commune / parcelle */
     let color = '#f8ac59';
     let libelle = (type === 'commune') ? 'Commune' : 'Parcelle';

@@ -261,6 +261,14 @@
             setSidebarOpen($sidebar.hasClass('geoinao-closed'));
         });
 
+        /** API publique : ouvrir le dock depuis le reste de l'application
+            (notamment quand une couche est ajoutée) */
+        window.geoinaoOpenSidebar = function () {
+            if ($sidebar.hasClass('geoinao-closed')) {
+                setSidebarOpen(true);
+            }
+        };
+
         /* état initial : ouvert par défaut au premier chargement,
            puis état mémorisé par l'utilisateur */
         var memo = null;
