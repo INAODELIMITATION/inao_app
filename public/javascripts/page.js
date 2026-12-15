@@ -29,6 +29,11 @@ $(document).ready(() => {
 
     $("#supprimeur").on('click', supprimeurOnclick);
 
+    /**outils d'interrogation au clic : choix du type d'aire à interroger */
+    $("#btnAiresParcellaires").on('click', () => loadAiresByType(2));
+    $("#btnAiresGeographiques").on('click', () => loadAiresByType(1));
+    $("#btnAiresAPI").on('click', () => loadAiresByType(3));
+
     /**affiche et masque le popup (commune parcelle ) recherche avancée */
     hidePopup();
     //comment
@@ -65,6 +70,12 @@ $(document).ready(() => {
     $("#searchChooser").change(function () {
         let option = $(this).val();
         formLoader(option);
+        /* le curseur se place directement dans le champ commune, prêt à saisir */
+        if (option === "commune" || option === "parcelle") {
+            setTimeout(function () {
+                $("#communeS").focus();
+            }, 50);
+        }
         /**formulaire recherche commune */
         $('#communeS').typeahead({
             minLength: 3,
@@ -76,6 +87,11 @@ $(document).ready(() => {
                     }));
                 });
             },
+            /* comparaison insensible à la casse, aux accents et aux séparateurs :
+               « montceau les mines » retrouve « 71306-Montceau-les-Mines » */
+            matcher: function (item) {
+                return normaliserTexte(item).indexOf(normaliserTexte(this.query)) !== -1;
+            },
             updater: function (item) {
                 Resarch(option, item);
             }
@@ -83,24 +99,32 @@ $(document).ready(() => {
     });
 });
 
+/**
+ * Normalise un texte pour la comparaison : minuscules, sans accent,
+ * sans séparateurs (espaces, tirets, apostrophes).
+ * @param {string} s le texte à normaliser
+ */
+function normaliserTexte(s) {
+    return String(s || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '');
+}
+
 
 
 function enableDisableInteract() {
 
-    var dragPan, zoomInteraction, mousezoom;
-
+    var dragPan, mousezoom;
 
     map.getInteractions().forEach(function (interaction) {
         if (interaction instanceof ol.interaction.DragPan) {
             dragPan = interaction;
         }
-        if (interaction instanceof ol.interaction.DoubleClickZoom) {
-            zoomInteraction = interaction;
-        }
         if (interaction instanceof ol.interaction.MouseWheelZoom) {
             mousezoom = interaction;
         }
-
 
     }, this);
 
@@ -110,26 +134,20 @@ function enableDisableInteract() {
             map.removeInteraction(dragPan);
 
         }
-        if (zoomInteraction) {
-            map.removeInteraction(zoomInteraction);
-        }
         if (mousezoom) {
             map.removeInteraction(mousezoom);
         }
-        map.un("singleclick", mapOnClick);
-
-
-
-
+        map.un("dblclick", mapOnClick);
+        map.un("singleclick", showDblclickHint);
 
     });
     // Re-enable dragging when user's cursor leaves the element
     $("#popup,#mesureur").on('mouseout', function () {
         map.addInteraction(dragPan);
-        map.addInteraction(zoomInteraction);
         map.addInteraction(mousezoom);
 
-        map.on("singleclick", mapOnClick);
+        map.on("dblclick", mapOnClick);
+        map.on("singleclick", showDblclickHint);
 
     });
 

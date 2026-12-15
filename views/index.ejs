@@ -1,19 +1,73 @@
+<!-- encart d'information "double-clic" : affiché en haut de la carte au clic simple -->
+<style>
+    #geoinaoDblclickHint {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 2500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        max-width: calc(100% - 24px);
+        padding: 8px 14px;
+        background: rgba(255, 255, 255, 0.92);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 20px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        font-size: 12.5px;
+        color: #2f4050;
+        white-space: nowrap;
+    }
+
+    #geoinaoDblclickHint .fa-info-circle {
+        color: #1c84c6;
+    }
+
+    #geoinaoDblclickHint span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #geoinaoDblclickHint a {
+        color: #676a6c;
+        text-decoration: none;
+        padding: 2px 4px;
+        border-radius: 6px;
+    }
+
+    #geoinaoDblclickHint a:hover {
+        color: #ed5565;
+        background: rgba(0, 0, 0, 0.06);
+    }
+</style>
+
 <!-- Page principale de l'application, on inclut ici l'entete et le pied, c'est également ici qu'on déclare la carte -->
 
-<% include partials/head %>
+<%- include('partials/head') %>
 
 
 <div class="container-fluid carte">
     <!--wrapper wrapper-content-->
     <div id="map" class="row">
 
+        <!-- encart d'information : rappelle, au clic simple sur la carte,
+             que le double-clic analyse les délimitations présentes à un endroit -->
+        <div id="geoinaoDblclickHint" style="display: none;">
+            <i class="fa fa-info-circle"></i>
+            <span>Double-cliquez à un endroit pour analyser les délimitations présentes à cet endroit.</span>
+            <a href="#" id="geoinaoDblclickHintClose" title="Ne plus afficher">
+                <i class="fa fa-times"></i>
+            </a>
+        </div>
 
     </div>
 
 
-
 </div>
-<% include partials/foot %>
+<%- include('partials/foot') %>
 
 <script>
 
@@ -79,32 +133,258 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 </script>
 
-<div class="col-sm-3" id="popup" style="display: none;">
-    <div class="ibox float-e-margins">
-        <div class="ibox-title">
-            <h5>Autre recherche</h5>
-            <div class="ibox-tools">
-                <a class="" id="hideAutreRecherche">
-                    <i class="fa fa-times "></i>
-                </a>
-            </div>
+<!-- Fenêtre de recherche avancée (commune / parcelle) : panneau façon Spotlight,
+     qui se déplie sous la barre de recherche, centré, au-dessus de la carte.
+     Tous les identifiants fonctionnels sont conservés (#searchChooser,
+     #formloader, #resultat, #resultatable, #hideAutreRecherche). -->
+<style>
+    /* le panneau : centré sous la barre de recherche (navbar ~80px de haut) */
+    #popup {
+        position: fixed !important;
+        top: 88px !important;
+        left: 50% !important;
+        margin: 0 0 0 -215px !important;   /* demi-largeur : centrage */
+        width: 430px !important;
+        max-width: calc(100vw - 16px) !important;
+        z-index: 9999999 !important;
+        display: none;
+        padding: 0 !important;
+    }
+
+    /* carte "verre dépoli" à la manière d'un panneau macOS.
+       overflow visible : les listes déroulantes (autocomplete) doivent
+       pouvoir dépasser du panneau pour rester lisibles */
+    #popup .geoinao-search-panel {
+        background: rgba(255, 255, 255, 0.92);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 14px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.08);
+        overflow: visible;
+        animation: geoinaoPanelIn 0.28s cubic-bezier(0.32, 0.72, 0.35, 1);
+    }
+
+    /* dépliage dynamique : descend et s'affiche depuis la barre de recherche */
+    @keyframes geoinaoPanelIn {
+        from {
+            opacity: 0;
+            transform: translateY(-14px) scale(0.96);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    /* en-tête du panneau */
+    #popup .geoinao-search-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 16px 10px 16px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    #popup .geoinao-search-head .fa-search {
+        color: #1c84c6;
+        font-size: 14px;
+    }
+
+    #popup .geoinao-search-head .geoinao-search-title {
+        flex: 1 1 auto;
+        font-size: 13px;
+        font-weight: 600;
+        color: #2f4050;
+        letter-spacing: 0.02em;
+    }
+
+    #popup .geoinao-search-head a {
+        color: #676a6c;
+        padding: 2px 6px;
+        border-radius: 6px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    #popup .geoinao-search-head a:hover {
+        background: rgba(0, 0, 0, 0.06);
+        color: #ed5565;
+    }
+
+    /* corps : zone de saisie + résultats.
+       Pas d'ascenseur ici : il couperait les listes déroulantes ;
+       seuls les résultats (#popup .tailleur) défilent en interne */
+    #popup .geoinao-search-body {
+        padding: 14px 16px 16px 16px;
+        max-height: none;
+        overflow: visible;
+    }
+
+    /* listes déroulantes d'autocomplete : elles dépassent du panneau,
+       restent au-dessus de la carte et défilent si longues */
+    #popup ul.typeahead {
+        max-height: 320px;
+        overflow-y: auto;
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        font-size: 13px;
+    }
+
+    #popup ul.typeahead li > a {
+        padding: 6px 12px;
+    }
+
+    /* champs et sélecteur modernisés */
+    #popup .form-control,
+    #popup select {
+        height: 38px;
+        border-radius: 10px;
+        border: 1px solid #e7eaec;
+        box-shadow: none;
+        font-size: 13px;
+        color: #2f4050;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    #popup .form-control:focus,
+    #popup select:focus {
+        border-color: #1c84c6;
+        box-shadow: 0 0 0 3px rgba(28, 132, 198, 0.15);
+        outline: none;
+    }
+
+    #popup label {
+        font-weight: 600;
+        font-size: 12px;
+        color: #676a6c;
+    }
+
+    /* pastille verte de confirmation de commune : plus douce */
+    #popup .alert-success {
+        border-radius: 10px;
+        border: none;
+        background: rgba(28, 177, 139, 0.12);
+        color: #1a7a5e;
+        padding: 8px 12px;
+        margin: 0;
+    }
+
+    #popup .alert-success h4 {
+        font-size: 13px;
+        margin: 0;
+    }
+
+    /* résultats : table légère */
+    #popup .tailleur {
+        margin-top: 12px;
+        height: auto !important;
+        max-height: 40vh;
+        overflow-y: auto;
+    }
+
+    #popup .table > tbody > tr > td {
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+        font-size: 12.5px;
+        padding: 7px 10px;
+    }
+
+    #popup .table > tbody > tr:hover > td {
+        background: rgba(28, 132, 198, 0.06);
+    }
+
+    /* espacements du formulaire : chaque bloc bien séparé
+       (commune / confirmation verte / saisie parcelle) */
+    #popup .form-group {
+        margin-bottom: 12px;
+    }
+
+    #popup #alertCommune {
+        margin-bottom: 12px;
+    }
+
+    #popup #paramParcelle {
+        margin-top: 4px;
+        margin-bottom: 6px;
+    }
+
+    #popup #paramParcelle .col-sm-12 {
+        margin-top: 8px;
+    }
+
+    #popup #erreurParcelle {
+        margin-top: 10px;
+    }
+
+    /* mobile : le panneau garde le même comportement, bord à bord */
+    @media (max-width: 768px) {
+        #popup {
+            margin-left: 0 !important;
+            left: 8px !important;
+            right: 8px;
+            width: auto !important;
+        }
+    }
+</style>
+
+<div id="popup" style="display: none;">
+    <div class="geoinao-search-panel">
+        <div class="geoinao-search-head">
+            <i class="fa fa-search"></i>
+            <span class="geoinao-search-title">Recherche avancée</span>
+            <a id="hideAutreRecherche" title="Fermer">
+                <i class="fa fa-times"></i>
+            </a>
         </div>
 
-        <div class="ibox-content">
+        <div class="geoinao-search-body">
             <form class="form-horizontal" id="advancedSearch">
-                <div class="form-group">
-                    <label class="col-sm-3">
-                        <i class="fa fa-search fa-2x"></i>
-                    </label>
-                    <div class="col-sm-9">
-                        <select class="form-control" id="searchChooser">
-                            <option value="empty" selected="selected"></option>
-                            <option value="commune">commune</option>
-                            <option value="parcelle">parcelle</option>
-                        </select>
-                    </div>
+                <div class="form-group" style="margin: 0;">
+                    <select class="form-control" id="searchChooser">
+                        <option value="empty" selected="selected">Rechercher par…</option>
+                        <option value="commune">commune</option>
+                        <option value="parcelle">parcelle</option>
+                    </select>
                 </div>
             </form>
             <div id="formloader">
@@ -125,9 +405,26 @@
 </div>
 
 <div id="listappel" class="col-sm-3" style="display:none">
+    <!-- fenêtre d'interrogation : hauteur adaptée à l'écran (max 60% de la hauteur)
+         avec ascenseur sur les résultats quand la liste est longue -->
+    <style>
+        #listappel .ibox {
+            max-height: 60vh;
+            display: flex;
+            flex-direction: column;
+        }
+        #listappel .ibox-content {
+            overflow-y: auto;
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+        @media (max-height: 600px) {
+            #listappel .ibox { max-height: 50vh; }
+        }
+    </style>
     <div class="ibox float-e-margins">
         <div class="ibox-title">
-            <h5>Aires-parcellaires disponibles sur cette zone</h5>
+            <h5>Aires présentes sur cette zone</h5>
             <div class="ibox-tools">
                 <a id="closerlist">
                     <i class="fa fa-times "></i>
@@ -136,6 +433,11 @@
         </div>
 
         <div class="ibox-content">
+            <div class="btn-group btn-group-justified" style="margin-bottom: 10px;">
+                <a href="#" id="btnAiresParcellaires" class="btn btn-primary btn-xs">Aires parcellaires</a>
+                <a href="#" id="btnAiresGeographiques" class="btn btn-success btn-xs">Aires géographiques</a>
+                <a href="#" id="btnAiresAPI" class="btn btn-warning btn-xs">API/ZPI</a>
+            </div>
             <ul id="listContent">
 
             </ul>
@@ -144,11 +446,10 @@
 </div>
 
 
-
-<!--     <button  id="mesureur" style="display:none">
-        <i class="fas fa-draw-polygon"></i>
-    </button>
-    <button  id="supprimeur" style="display:none" >
-        <i class="fa fa-trash"></i>
-    </button> -->
-
+<!-- boutons de l'outil de mesure : déplacés dans les contrôles OpenLayers et affichés par showMapButtons() -->
+<button  id="mesureur" style="display:none">
+    <i class="fas fa-draw-polygon"></i>
+</button>
+<button  id="supprimeur" style="display:none" >
+    <i class="fa fa-trash"></i>
+</button>

@@ -4,12 +4,11 @@
  * @version 1.0.0
  */
 
-const lbl_Aire = require('../models').v_lst_lbl_aire;
-const Sequelize = require('sequelize');
-const Op = Sequelize.Op;
-var env = process.env.NODE_ENV || 'development';
-var config = require(__dirname + '/../config/config.json')[env];
-var sequelize = new Sequelize(config.database, config.username, config.password, config);
+const db = require('../models');
+const lbl_Aire = db.v_lst_lbl_aire;
+const Sequelize = db.Sequelize;
+const sequelize = db.sequelize;
+const log = require('debug')('inao:libellaires');
 
 
 
@@ -23,7 +22,7 @@ module.exports = {
      * @param {*} res 
      */
     findLibelle(req, res) {
-        console.log("debut");
+        log('findLibelle %s', req.body.libelle);
         return sequelize
             .query("SELECT *" +
                 " FROM " +

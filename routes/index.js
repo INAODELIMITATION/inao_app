@@ -9,147 +9,83 @@
 /**déclaration des varibales */
 var express     = require('express');
 var router      = express.Router();
-var multer      = require('multer');
-var upload      = multer({ dest: './tmp/' });
 const parcellesController = require('../controllers').parcelles; // controleur des parcelles
 const communesController  = require('../controllers').communes; //controleur des communes
 const lbl_AireController  = require('../controllers').lbl_Aires; //controleur des libelles aire
 const zonesController     = require('../controllers').Zones; //controlleur pour les zones
-const userController      = require('../controllers').Users; //controlleur pour les utilisateurs
 const lienSiqoController  = require('../controllers').LienSiqos; // controleur pour le lien siqo
 const requestController   = require('../controllers').Requests; //controleur pour les requetes des utilisaters
 
-
-
-// https://scotch.io/tutorials/build-a-restful-api-using-node-and-express-4
-
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @function sessionchecker
- * @description si l'utilisateur est authentifié, affiche la page principale
- * @param {*} req 
- * @param {*} res 
- * @param {*} next 
+ * Accès public : plus d'authentification, la page principale est servie directement.
  */
-var sessionchecker = (req, res, next) => {
-  if (req.session.user && req.cookies.user_sid) {
-    res.render('index');
-  } else {
-    next();
-  }
-};
-
-/**
- * @function checklogin
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description si l'utilisateur n'est pas authentifié, affiche la page de connexion
- * @param {*} req 
- * @param {*} res 
- * @param {*} next 
- */
-var checklogin = (req,res, next)=>{
-  if(!req.session.user && !req.cookies.user_id){
-   
-     res.redirect('/login');
-  }else{
-    next();
-  }
-};
-
-/**
- * @function checkloginAdmin
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description si l'utilisateur est pas l'admin, retour à la page principale
- * @param {*} req 
- * @param {*} res 
- * @param {*} next 
- */
-var checkloginAdmin = (req,res, next)=>{
-  if(req.session.user.login !== "m.baussier@inao.gouv.fr"){
-   
-     res.redirect('/');
-  }else{
-    next();
-  }
-};
-
-/* GET home page. */
-router.get('/', sessionchecker, function (req, res) {
-
-  res.redirect('/login');
+router.get('/', function (req, res) {
+  res.render('index');
 });
-
-/**Page de connexion */
-router.route('/login/:login?')
-/**Get page de connexion, affiche la vue  */
-  .get(sessionchecker, (req, res) => {
-
-    res.render('login', { log: req.params.login });
-  })
-  /**Post oage de connexion HTTP POST du formulaire de connexion */
-  .post(userController.login);
-
-
 
 /**route pour la recherche (formulaire de recherche des appellations) */
 router.route('/search')
-  .post(checklogin,lbl_AireController.findLibelle);
+  .post(lbl_AireController.findLibelle);
 
-  /**route pour recupérer l'aire géo */
+  /**healthcheck pour l'orchestration docker (probe / monitoring) */
+router.get('/health', function (req, res) {
+  res.status(200).send({ status: 'ok' });
+});
+
+/**route pour recupérer l'aire géo */
 router.route('/zone/aire_geo/:id_aire')
-  .get(checklogin,zonesController.getAire);
-  
+  .get(zonesController.getAire);
+
 /**recupère toute l'aire géo */
 router.route('/aire_geo/:id_aire')
-  .get(checklogin,zonesController.findAireGeo);
+  .get(zonesController.findAireGeo);
+
+/**récupère le périmètre API/ZPI (type_zone = 3), même modèle que l'aire géo */
+router.route('/zone/aire_api/:id_aire')
+  .get(zonesController.getAireAPI);
 
   /**recupère l'aire parcellaire */
 router.route('/zone/aire_parcellaire/:id_aire')
-  .get(checklogin,zonesController.getParcellaire);
+  .get(zonesController.getParcellaire);
 
 
+/**surface officielle de l'aire parcellaire, calcul PostGIS (EPSG:2154, mètres) */
+router.route('/surface/:id_aire')
+  .get(zonesController.getSurface);
 
 /**extend de l'aire parcellaire */
-router.get('/getExtendParcellaire/:id_aire',checklogin, zonesController.getExtend);
+router.get('/getExtendParcellaire/:id_aire', zonesController.getExtend);
 
 /**recupere la liste des  communes recherchées */
 router.route('/communes')
-  .post(checklogin,communesController.fetchCommunes);
+  .post(communesController.fetchCommunes);
 
 /**recupère la commune qu'on veut afficher */
 router.route('/communes/:insee')
-  .get(checklogin,communesController.getCommune);
+  .get(communesController.getCommune);
 
 /**liste des parcelles */
 router.route('/parcelles')
-  .post(checklogin,parcellesController.fetchParcelles);
+  .post(parcellesController.fetchParcelles);
 
 /**parcelle qu'on veut afficher */
 router.route('/parcelles/:id')
-  .get(checklogin,parcellesController.getParcelle);
+  .get(parcellesController.getParcelle);
 
 /**listes des appellations qui touchent des coordonnées  */
 router.route('/listAppel/:x/:y')
   .get(zonesController.listAppellationOncoord);
 
+/**outils d'interrogation au clic : aires du type choisi (type_zone=1 géographique, 2 parcellaire, 3 API/ZPI) touchant le point */
+router.route('/listAires/:type_zone/:x/:y')
+  .get(zonesController.listAiresOncoord);
+
 /**lien vers les cahiers des charges */
 router.route('/siqo/lien/:id_aire')
-.get(checklogin,lienSiqoController.getLien);
+.get(lienSiqoController.getLien);
 
-/**enregistre une ligne dans la table requete quand une appellation est cherchée */
+/**enregistre une ligne dans la table requete quand une appellation est cherchée (utilisateur public) */
 router.route('/request/:id_aire')
-.get(checklogin,requestController.createRequest);
-
-/**upload csv */
-router.route('/csv/upload')
-.get((req,res)=>{
-  res.render("upload", {statue:"noform"});
-})
-.post(userController.checkAdmin);
-router.route("/csv/upload/form")
-.get(checklogin,checkloginAdmin,(req,res)=>{
-  res.render("upload", {statue:"form"});
-})
-.post(checkloginAdmin,upload.single('file'),userController.createListUser);
+.get(requestController.createRequest);
 
 module.exports = router;

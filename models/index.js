@@ -1,5 +1,11 @@
 'use strict';
 
+/**
+ * Connexion Sequelize unique et partagée par tous les contrôleurs.
+ * Priorité : DATABASE_URL (docker / environnement), sinon config/config.json.
+ * Les instances "new Sequelize(...)" des contrôleurs ont été supprimées.
+ */
+
 var fs        = require('fs');
 var path      = require('path');
 var Sequelize = require('sequelize');
@@ -8,7 +14,9 @@ var env       = process.env.NODE_ENV || 'development';
 var config    = require(__dirname + '/../config/config.json')[env];
 var db        = {};
 
-if (config.use_env_variable) {
+if (process.env.DATABASE_URL) {
+  var sequelize = new Sequelize(process.env.DATABASE_URL, { logging: false });
+} else if (config.use_env_variable) {
   var sequelize = new Sequelize(process.env[config.use_env_variable], config);
 } else {
   var sequelize = new Sequelize(config.database, config.username, config.password, config);

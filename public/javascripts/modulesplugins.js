@@ -8,42 +8,37 @@
 
 /**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @function GeoportailConfig
- * @description configuration du geoportail et lancement application
- */
-/*function GeoportailConfig(){
- try {
-        Gp.Services.getConfig({
-            //serverUrl: "/javascripts/autoconf/local.json", //local
-            serverUrl: "/GPautoconf/autoconf-https.json", //server
-            callbackSuffix: "",
-            onSuccess: initialisation,
-            onFailure: fail,
-        });
-    } catch (error) {
-        fail();
-    }
-}*/
-
-/**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function initialisation
- * @description Fonction d'initialisation de notre carte lors du lancement de l'application
+ * @description Fonction d'initialisation de notre carte lors du lancement de l'application.
+ * Fond OSM à 50 % d'opacité ; toutes les couches IGN sont désactivées par défaut
+ * (activables individuellement dans l'onglet "Fonds de carte").
  */
 function initialisation() {
 
-    createOSM("opensmap", "OpenstreetMap", true, 1);
+    createOSM("opensmap", "OpenstreetMap", true, 0.5);
     
  
     try {
-        //setIgnLayer('https://wxs.ign.fr/cartes/geoportail/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
         setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
-        setIgnLayer('https://wxs.ign.fr/e8jtt8d9vd9bi15uy3g56jx3/geoportail/wmts?SERVICE=WMTS&REQUEST=GetCapabilities','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
-        setIgnLayer('https://data.geopf.fr/wmts','HR.ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho 20cm', false);
-        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELS', 0.4, 'BD Parcellaire IGN', true);
+        /**
+         * SCAN 25 (accès restreint) : les anciennes adresses wxs.ign.fr ne répondent
+         * plus depuis la bascule Géoplateforme. Pour le réactiver : créer une clé
+         * HASH sur cartes.gouv.fr (compte Géoplateforme INAO) puis utiliser
+         * https://data.geopf.fr/private/wmts?...&apikey=[CLE_HASH]
+         * Exemple (à décommenter avec votre clé) :
+         * setIgnLayer('https://data.geopf.fr/private/wmts?apikey=[CLE_HASH]','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
+         */
+        setIgnLayer('https://data.geopf.fr/wmts','ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho', false);
+        /**
+         * CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE (raster) a été retirée du
+         * catalogue Géoplateforme : le cadastre est couvert par le PCI Vecteur
+         * (CADASTRALPARCELS.PARCELLAIRE_EXPRESS) ci-dessous.
+         * setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', false);
+         */
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 0.7, 'PCI Vecteur', false);
-        setIgnLayer('https://data.geopf.fr/wmts','LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', 0.7, 'Limites Administratives', true);
-        //e8jtt8d9vd9bi15uy3g56jx3
+        /* Limites administratives : plus distribuée en WMTS sur la Géoplateforme,
+           on passe par le service WMS-Raster (ADMIN EXPRESS COG carto) */
+        setIgnWmsLayer('https://data.geopf.fr/wms-r','ADMINEXPRESS-COG-CARTO-PE.2025', 0.7, 'Limites administratives', false);
 
     } catch (error) {
         console.log(error);
@@ -68,9 +63,20 @@ function initialisation() {
  */
 function createOSM(name, libelle, visibility, opacity) {
 
+    /**
+     * Source OSM officielle, conforme a la politique d'utilisation des tuiles OSMF :
+     * https://operations.osmfoundation.org/policies/tiles/
+     * - URL exacte : https://tile.openstreetmap.org/{z}/{x}/{y}.png
+     * - attribution visible "© OpenStreetMap contributors"
+     * - referer envoyé par le navigateur (helmet : strict-origin-when-cross-origin)
+     * - cache navigateur respecté (pas de no-cache)
+     */
     map.addLayer(new ol.layer.Tile({
         name: name,
-        source: new ol.source.OSM(),
+        source: new ol.source.OSM({
+            url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            attributions: "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors"
+        }),
         opacity: opacity,
         visible: visibility
     }));
@@ -82,7 +88,7 @@ function createOSM(name, libelle, visibility, opacity) {
 
 /**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @function fail en cas d'echec du chargement 
+ * @function fail en cas d'echec de chargement 
  */
 function fail() {
     swal({
@@ -102,11 +108,11 @@ function fail() {
 function checkformat(name) {
     let format;
     switch (name) {
-        case "CADASTRALPARCELS.PARCELS": { format= "image/png"; break;}
-        case "HR.ORTHOIMAGERY.ORTHOPHOTOS": { format= "image/jpeg"; break;}
+        case "CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE": { format= "image/png"; break;}
+        case "ORTHOIMAGERY.ORTHOPHOTOS": { format= "image/jpeg"; break;}
         case "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2": { format= "image/png"; break;}
         case "CADASTRALPARCELS.PARCELLAIRE_EXPRESS": { format= "image/png"; break;}
-        case "LIMITES_ADMINISTRATIVES_EXPRESS.LATEST": { format= "image/png"; break;}
+        case "LIMITES.ADMINISTRATIVES": { format= "image/png"; break;}
         case "GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR": { format= "image/jpeg"; break;}
         default: {  format= "image/jpeg"; }
     }
@@ -127,12 +133,6 @@ function setIgnLayer(url,name, opacity, libelle, visibility) {
     map.addLayer(
         new ol.layer.Tile({
             name: name,
-            /*source: new ol.source.GeoportalWMTS({
-                layer: name,
-                olParams: {
-                    format: format
-                }
-            })*/
             source : new ol.source.WMTS({
                 url: url,
                 layer: name,
@@ -176,6 +176,36 @@ function setIgnLayer(url,name, opacity, libelle, visibility) {
 }
 
 /**
+ * @function setIgnWmsLayer Initialise une couche IGN servie en WMS-Raster
+ * (utilisé pour les couches qui ne sont plus diffusées en WMTS sur la
+ * Géoplateforme, ex. Limites administratives / ADMIN EXPRESS).
+ * @param {string} url    service WMS (ex. https://data.geopf.fr/wms-r)
+ * @param {string} name   nom technique de la couche
+ * @param {Float} opacity opacité, entre 0 et 1
+ * @param {string} libelle nom affiché à l'écran
+ * @param {Boolean} visibility visibilité initiale
+ */
+function setIgnWmsLayer(url, name, opacity, libelle, visibility) {
+    map.addLayer(
+        new ol.layer.Tile({
+            name: name,
+            source: new ol.source.TileWMS({
+                url: url,
+                params: {
+                    'LAYERS': name,
+                    'VERSION': '1.3.0',
+                    'FORMAT': 'image/png'
+                },
+                crossOrigin: 'anonymous'
+            }),
+            visible: visibility,
+            opacity: opacity
+        })
+    );
+    appendIgnparams(name, libelle, visibility);
+}
+
+/**
  *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function changeOpacity
  * @description change l'opacité d'une couche
@@ -209,12 +239,6 @@ function appendIgnparams(name, libelle, visibility) {
         inp = ' <input type="checkbox"    name="collapsemenu" class="onoffswitch-checkbox" id="' + little + '">';
     }
 
-    /**
-     * @description crée une ligne contenant les parametres de la couche
-     * @param {string} little nom de la couche réduit
-     * @param {string} inp ligne contenant le visibility switcher
-     *
-     */
     appendIgn(libelle, little, inp, name, visibility);
 
 }
@@ -361,13 +385,15 @@ function storagedeleterOther(id) {
 /**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function LayerCreator
- * @description crée une couche d'appellation (aire géo et/ou aire parcellaire)
+ * @description crée une couche d'appellation (aire géo, API/ZPI et/ou aire parcellaire)
+ * sans recentrer la vue : le zoom courant est conservé
  * @param {Array} data id nom et type de la couche
  */
 function LayerCreator(data) {
     let color = RandomcolorHexRgba();
-    createAppelationRow(data);
+    createAppelationRow(data, color.hex1);
     aire_geoCreator(data.id_aire, color.hex1);
+    aire_apiCreator(data.id_aire, color.hex1);
     aire_parcellaireCreator(data.id_aire, color);
     successMessage("ajout termnié avec succès", "ajout de la couche " + data.lbl_aire);
 }
@@ -385,18 +411,10 @@ function aire_geoCreator(id_aire, color) {
     getAire_geo(id_aire, aire_geo => {
         if (aire_geo == false) {
             $("#options" + id_aire).prepend(
-                '' + rowInexistant("Aire Geographique")
+                '' + rowInexistant("Aire géo")
             );
+            ordonnerChipsAppellation(id_aire);
         } else {
-            $("#geoextend" + id_aire).on('click', () => {
-                try {
-                    let extent = getLayer("geo" + id_aire).getSource().getExtent();
-                    map.getView().fit(extent, map.getSize());
-                    map.updateSize();
-                } catch (e) {
-                    console.log(e);
-                }
-            });
             /**création de l'aire géographique */
             makeLayerTypeByCoord(aire_geo[0].geom, color, "geo", aire_geo[0].id_aire);
             /**Paramétres couleur et visibilité */
@@ -408,9 +426,32 @@ function aire_geoCreator(id_aire, color) {
 }
 
 /**
+ * @function aire_apiCreator
+ * @description crée une aire API/ZPI (type_zone = 3)
+ * même modèle que l'aire géographique, rendu en pointillé
+ * @param {int} id_aire id de la zone
+ * @param {String} color couleur en hexadécimal
+ */
+function aire_apiCreator(id_aire, color) {
+    getAire_api(id_aire, aire_api => {
+        if (aire_api == false) {
+            $("#options" + id_aire).append(
+                '' + rowInexistant("API/ZPI")
+            );
+            ordonnerChipsAppellation(id_aire);
+        } else {
+            /**création de l'aire API/ZPI (style pointillé) */
+            makeLayerTypeByCoordDashed(aire_api[0].geom, color, "api", aire_api[0].id_aire);
+            /**Paramétres couleur et visibilité */
+            aireAPIParams(id_aire, color);
+        }
+    });
+}
+
+/**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function tileLayerCreator
- * @description crée une couche de vectorTile
+ * @description crée une couche de vectorTile (sans recentrage automatique)
  * @param {*} data parametre de la couche 
  * @param {*} color couleur
  */
@@ -429,7 +470,6 @@ function tileLayerCreator(data, color) {
                 }
             }),
         }));
-        getextent(data.id_aire);
     } catch (e) {
         swal({
             title: "ERREUR lors du chargement de la couche : " + data.lbl_aire + " " + e,
@@ -451,8 +491,9 @@ function aire_parcellaireCreator(id_aire, color) {
     getAireParcellaire(id_aire, aire => {
         if (aire == false) {
             $("#options" + id_aire).append(
-                '' + rowInexistant("Aire Parcellaire")
+                '' + rowInexistant("Parcellaire")
             );
+            ordonnerChipsAppellation(id_aire);
         } else {
             tileLayerCreator(aire, color);
 
@@ -523,7 +564,7 @@ function getextent(id_aire) {
  * @function getAire_geo
  * @description recupere l'aire géo si elle existe
  * @param {int} id_aire id de la zone
- * @param {callback} callback callback pour exécuter une opération lors de l'appel de la fonction par la suite
+ * @param {callback} callback callback pour exécuter une opération lors de l'appel de la fonction par la suite lors de l'appel de la fonction
  */
 function getAire_geo(id_aire, callback) {
     $.ajax({
@@ -538,11 +579,29 @@ function getAire_geo(id_aire, callback) {
 }
 
 /**
+ * @function getAire_api
+ * @description recupere l'aire API/ZPI (type_zone = 3) si elle existe
+ * @param {int} id_aire id de la zone
+ * @param {callback} callback callback pour exécuter une opération à la suite de l'appel
+ */
+function getAire_api(id_aire, callback) {
+    $.ajax({
+        url: "/zone/aire_api/" + id_aire,
+        type: 'GET',
+        dataType: "json",
+        success: function (data) {
+            callback(data);
+
+        }
+    });
+}
+
+/**
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function airegeoExist
  * @description vérifie si l'aire géographique existe
  * @param {int} id_aire id de la zone
- * @param {callback} callback callback pour exécuter une opération lors de l'appel de la fonction par la suite
+ * @param {callback} callback callback pour exécuter une opération lors de l'appel de la fonction par la suite lors de l'appel de la fonction
  */
 function airegeoExist(id_aire, callback) {
     $.ajax({
@@ -591,7 +650,6 @@ function layerRemover(nom) {
         }
         map.updateSize();
 
-        //toastr.error('Couche retiré avec succès', 'Suppression de la couche');
     } catch (error) {
         console.log(error);
     }
@@ -642,10 +700,64 @@ function changeAireColor(layerName, code) {
     }
 }
 
+/**
+ * @description Change la couleur d'une aire en pointillé (API/ZPI),
+ * en conservant le style pointillé
+ * @function changeAireColorDashed
+ * @param {string} layerName nom de la couche
+ * @param {string} code couleur en hexadécimal
+ */
+function changeAireColorDashed(layerName, code) {
+
+    let layer = getLayer(layerName);
+
+    if (layer != undefined) {
+
+        let style = styleColorStrokeDash(code);
+        layer.setStyle((feature => {
+            return style;
+        }));
+        map.updateSize();
+    } else {
+
+    }
+}
+
+/**
+ * @function changeAppellationColor
+ * @description change la couleur de TOUTES les aires d'une appellation
+ * (aire parcellaire, aire géographique et API/ZPI) : le bouton couleur est commun au groupe
+ * @param {number} id_aire id de la zone
+ * @param {string} hex couleur en hexadécimal (aires géo et API/ZPI)
+ * @param {string} rgba couleur en rgba (aire parcellaire)
+ */
+function changeAppellationColor(id_aire, hex, rgba) {
+    changeAireColor("geo" + id_aire, hex);
+    changeAireColorDashed("api" + id_aire, hex);
+    tileLayerColorChanger(id_aire, "airePar" + id_aire, rgba);
+}
+
+/**
+ * @function zoomAppellationGroup
+ * @description zoome sur l'étendue de l'aire géographique de l'appellation uniquement
+ * @param {number} id_aire id de la zone
+ */
+function zoomAppellationGroup(id_aire) {
+    let layer = getLayer("geo" + id_aire);
+    if (layer != undefined) {
+        let extent = layer.getSource().getExtent();
+        if (extent && !ol.extent.isEmpty(extent)) {
+            map.getView().fit(extent, map.getSize());
+            map.updateSize();
+        }
+    }
+}
+
 
 /**
  *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function makeLayerTypeByCoord crée une couche à partir de données GEOJSON
+ * sans recentrer la vue : le zoom courant est conservé
  * @param {GeoJSON} coord coordonnée de la couche
  * @param {string} couleur couleur que prendra la couche
  * @param {string} type type de couche
@@ -669,9 +781,39 @@ function makeLayerTypeByCoord(coord, couleur, type, id) {
             }),
             style: styleColorStroke(couleur),
         }));
-        let extent = getLayer(name).getSource().getExtent();
-        map.getView().fit(extent, map.getSize());
-        map.updateSize();
+    } catch (e) {
+        console.log("erreur " + e);
+    }
+}
+
+
+/**
+ * @function makeLayerTypeByCoordDashed crée une couche à partir de données GEOJSON,
+ * avec un rendu en pointillé (utilisé pour les aires API/ZPI),
+ * sans recentrer la vue : le zoom courant est conservé
+ * @param {GeoJSON} coord coordonnée de la couche
+ * @param {string} couleur couleur que prendra la couche
+ * @param {string} type type de couche
+ * @param {int} id id de la couche
+ */
+function makeLayerTypeByCoordDashed(coord, couleur, type, id) {
+    /**création du nom de la couche en concaténant le type et l'id */
+    let name = String(type + '' + id);
+    try {
+        map.addLayer(new ol.layer.Vector({
+            projection: "EPSG:3857",
+            name: name,
+            source: new ol.source.Vector({
+                projection: "EPSG:3857",
+                features: (new ol.format.GeoJSON({
+                    defaultDataProjection:'EPSG:2154'
+                })).readFeatures(coord,{
+                    dataProjection:'EPSG:2154',
+                    featureProjection: 'EPSG:3857'
+                })
+            }),
+            style: styleColorStrokeDash(couleur),
+        }));
     } catch (e) {
         console.log("erreur " + e);
     }
@@ -680,7 +822,7 @@ function makeLayerTypeByCoord(coord, couleur, type, id) {
 
 /**
  * @function deleteAire
- * @description supprime une aire geographique ou une aire parcellaire en fonction du type
+ * @description supprime une aire geographique, une aire API/ZPI ou une aire parcellaire en fonction du type
  * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @param  {number} id_aire id de la zone
  * @param  {string} type type de couche
@@ -690,6 +832,14 @@ function deleteAire(id_aire, type) {
         getAire_geo(id_aire, aire_geo => {
             if (aire_geo != false) {
                 let nom = "geo" + id_aire;
+                layerRemover(nom);
+            }
+        });
+    }
+    if (type == "api") {
+        getAire_api(id_aire, aire_api => {
+            if (aire_api != false) {
+                let nom = "api" + id_aire;
                 layerRemover(nom);
             }
         });
@@ -951,7 +1101,7 @@ function changePositions(tableau) {
     });
 }
 /**
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function makeID constitue un tableau des elements et positions en fonctions des id des couches
  * @param {Array} tableauID 
  */
@@ -995,27 +1145,51 @@ function makepositionTable(tab) {
 
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function makeAppelList
- * @description liste des appellations à un endroit
- * @param {Array} coordinate  coordonnée de l'endroit cliqué
+ * @description après un clic sur la carte : propose à l'utilisateur
+ * d'interroger les aires parcellaires, les aires géographiques ou API/ZPI.
+ * @param {Array} coordinate coordonnée de l'endroit cliqué
  */
+var lastClickCoordinate = null;
+
 function makeAppelList(coordinate) {
-
+    lastClickCoordinate = coordinate;
     $("#listContent").empty();
-    $("#listappel").hide();
+    $("#listContent").append(
+        '<li class="text-muted"><em>Choisissez le type d\'aires à interroger :</em></li>'
+    );
+    $("#listappel").show();
+}
 
+/**
+ * @function loadAiresByType
+ * @description interroge les aires du type choisi (ST_INTERSECTS au clic)
+ * et les propose ; un clic sur une aire l'ajoute aux couches.
+ * @param {number} type_zone 1 = aire géographique, 2 = aire parcellaire, 3 = API/ZPI
+ */
+function loadAiresByType(type_zone) {
+    if (!lastClickCoordinate) return;
+    $("#listContent").empty();
+    $("#listappel").show();
+    $("#listContent").append('<li><em>Recherche en cours…</em></li>');
 
     $.ajax({
-        url: "listAppel/" + coordinate[0] + "/" + coordinate[1],
+        url: "listAires/" + type_zone + "/" + lastClickCoordinate[0] + "/" + lastClickCoordinate[1],
         dataType: "json",
         type: "GET",
         success: (data) => {
-
+            $("#listContent").empty();
+            if (!data || data.length === 0) {
+                $("#listContent").append(
+                    '<li class="text-muted"><em>Aucune aire ' +
+                    (type_zone == 2 ? 'parcellaire' : (type_zone == 3 ? 'API/ZPI' : 'géographique')) +
+                    ' à cet endroit.</em></li>'
+                );
+                return;
+            }
             data.forEach(element => {
                 $("#listContent").append(
                     '<li><a id="appel' + element.id_aire + '">' + element.lbl_aire + '</a></li>'
-
                 );
                 $("#appel" + element.id_aire).on('click', () => {
                     try {
@@ -1026,9 +1200,12 @@ function makeAppelList(coordinate) {
                     }
                 });
             });
-
-
-            $("#listappel").show();
+        },
+        error: () => {
+            $("#listContent").empty();
+            $("#listContent").append(
+                '<li class="text-danger"><em>Erreur lors de l\'interrogation, réessayez.</em></li>'
+            );
         }
     });
 }

@@ -7,7 +7,7 @@
 */
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @function showMapButtons
  * @description affiche les boutons pour désinner et pour supprimer
  */
@@ -26,166 +26,315 @@ function showMapButtons() {
 }
 
 /**
+/**
+ * @function resetSearchPanel
+ * @description réinitialise la boîte de recherche avancée : sélecteur
+ * remis sur « Rechercher par… », formulaire vidé, résultats effacés.
+ * Appelée à chaque fermeture du panneau.
+ */
+function resetSearchPanel() {
+    $("#searchChooser").val('empty');
+    $("#formloader").empty();
+    $("#resultat").hide();
+    $("#resultatable").empty();
+}
+
+/**
  * @function hidePopup
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description masque la fenetre de recherche avancée (parcelle et commune)
+ * et la réinitialise pour la prochaine ouverture
  */
 function hidePopup() {
     $("#AutreRecherche").on('click', () => {
         $("#popup").toggle();
-
-      
-
+        /* refermé : on réinitialise la recherche pour la prochaine ouverture */
+        if (!$("#popup").is(":visible")) {
+            resetSearchPanel();
+        }
     });
 
     $("#hideAutreRecherche").on('click', () => {
         $("#popup").css("display", "none");
+        resetSearchPanel();
+    });
+
+    /* fermeture au clavier : touche Échap (comportement "panneau macOS") */
+    $(document).on('keydown', (e) => {
+        if (e.key === 'Escape') {
+            $("#popup").css("display", "none");
+            resetSearchPanel();
+        }
     });
 }
 
 
 /**
  * @function createAppelationRow
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description crée une ligne pour les parametre d'une appellation chargée
- * @param {*} data 
+ * @description crée l'encart compact d'une appellation chargée.
+ *
+ * Design : carte plate sur une seule ligne dense
+ *   [pastille couleur] Nom .......... [pinceau] [zoom] [œil groupe] [corbeille]
+ *   puis une rangée de "chips" (une par type d'aire), chaque chip portant
+ *   son propre bouton œil (visibilité individuelle).
+ * L'œil groupe coche/décoche les 3 aires d'un coup.
+ *
+ * @param {Object} data id et libellé de l'appellation
+ * @param {string} color couleur (hexadécimal) affectée à l'appellation
  */
-function createAppelationRow(data) {
+function createAppelationRow(data, color) {
+    /** une couche est ajoutée : on déplie le dock pour la rendre visible */
+    if (typeof window.geoinaoOpenSidebar === 'function') {
+        window.geoinaoOpenSidebar();
+    }
     $("#couches").prepend(
-        '<li class="success-element" id="couche' + data.id_aire + '">' +
-        '<h3 class="text-center">' + data.lbl_aire +
-        ' <a id="lien' + data.id_aire + '" href="#" type="button" class=" btn btn-outline btn-xs btn-circle   btn-info"  >' +
-        ' <i class="fa fa-1x fa-info"> </i>' +
+        '<li class="geoinao-card" id="couche' + data.id_aire + '"' +
+        ' style="list-style: none; margin: 0 0 6px 0; padding: 7px 9px 6px 10px; background: #ffffff;' +
+        ' border-radius: 6px; border: 1px solid #e7eaec; border-left: 4px solid ' + color + ';' +
+        ' box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-size: 12px;">' +
+        '<div style="display: flex; align-items: center; gap: 6px;">' +
+        '<span class="geoinao-dot" title="couleur de l\'appellation"' +
+        ' style="flex: none; width: 9px; height: 9px; border-radius: 50%; background: ' + color + '; border: 1px solid rgba(0,0,0,0.12);"></span>' +
+        '<span title="' + data.lbl_aire + '"' +
+        ' style="flex: 1 1 auto; font-weight: 600; color: #2f4050; font-size: 12.5px; line-height: 1.2;' +
+        ' white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' + data.lbl_aire + '</span>' +
+        /* bouton info (liens réglementaires hors service) : conservé en commentaire
+        '<a id="lien' + data.id_aire + '" href="#"><i class="fa fa-info"></i></a>' +
+        */
+        '<a href="#" id="cpApp' + data.id_aire + '" class="painter" title="Couleur (toutes les aires de l\'appellation)"' +
+        ' style="flex: none; color: ' + color + '; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' <i class="fa fa-1x fa-paint-brush"></i>' +
         ' </a>' +
-        '</h3>' +
-        '<div id="options' + data.id_aire + '">' +
-        '</div>' +
-        '<div class="agile-detail">' +
-        ' <a href="#" type="button" class=" btn btn-xs  btn-rounded btn-info" style="visibility: hidden;" >' +
-        ' <i class="fa fa-1x fa-info-circle"></i>' +
+        '<a href="#" id="appZoom' + data.id_aire + '" title="Zoom sur l\'aire géographique"' +
+        ' style="flex: none; color: #1c84c6; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
-        ' <a href="#" id="coucheDelete' + data.id_aire + '" class="pull-right btn btn-xs   btn-danger" >' +
+        '<a href="#" id="appVis' + data.id_aire + '" title="Afficher / masquer toutes les aires de l\'appellation"' +
+        ' style="flex: none; color: #676a6c; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' <i id="faAppVis' + data.id_aire + '" class="fa fa-1x fa-eye"></i>' +
+        ' </a>' +
+        '<a href="#" id="coucheDelete' + data.id_aire + '" title="Supprimer l\'appellation"' +
+        ' style="flex: none; color: #ed5565; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-trash"></i>' +
         ' </a>' +
         '</div>' +
+        '<div id="options' + data.id_aire + '"' +
+        ' style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">' +
+        '</div>' +
         ' </li>'
     );
-    coucheAppellationParams(data);
+    coucheAppellationParams(data, color);
 }
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @function coucheAppellationParams
- * @description parametre jquery pour l'interaction avec les fonctions au click
+ * @description interactions de l'encart appellation.
+ * Boutons communs au groupe : couleur (pinceau), zoom (repère),
+ * œil de groupe (affichage des 3 aires d'un coup).
  * @param {Object} data 
+ * @param {string} color couleur (hexadécimal) de l'appellation
  */
-function coucheAppellationParams(data) {
+function coucheAppellationParams(data, color) {
+    /* bouton info : liens SIQOS hors service, laissé désactivé
     $("#lien" + data.id_aire).on('click', () => {
         getlien(data.id_aire, lien => {
-            console.log("a jour");
             let win = window.open("" + lien.lien_reglement + "");
             if (win) {
-                //Browser has allowed it to be opened
                 win.focus();
             } else {
-                //Browser has blocked it
                 alert('Autorisez les popup our ce site');
             }
         });
     });
+    */
+
+    /** couleur commune à toutes les aires de l'appellation ;
+        le sélecteur s'ouvre avec la couleur actuelle déjà active */
+    $('#cpApp' + data.id_aire + '').colorpicker({ color: color }).on('changeColor', function (e) {
+        let hex = e.color.toString('hex');
+        changeAppellationColor(data.id_aire, hex, e.color.toString('rgba'));
+        /** l'encart prend la nouvelle couleur : bordure, pastille, pinceau */
+        $('#couche' + data.id_aire).css({ 'border-left-color': hex });
+        $('#couche' + data.id_aire).find('.geoinao-dot').css({ 'background': hex });
+        $('#cpApp' + data.id_aire).css({ 'color': hex });
+    });
+
+    /** zoom : recentre sur l'aire géographique uniquement */
+    $("#appZoom" + data.id_aire).on('click', () => {
+        zoomAppellationGroup(data.id_aire);
+    });
+
+    /** œil de groupe : coche/décoche les 3 aires d'un coup */
+    $("#appVis" + data.id_aire).on('click', () => {
+        toggleAppellationVisibility(data.id_aire);
+    });
+
     $("#coucheDelete" + data.id_aire).on('click', () => {
         deleteAppelationRow(data.id_aire);
     });
 }
 
 /**
+ * @function toggleAppellationVisibility
+ * @description bascule l'affichage de TOUTES les aires d'une appellation d'un coup :
+ * si au moins une aire est masquée, tout est affiché ; si tout est affiché, tout est masqué.
+ * Les chips individuelles (icône œil + intensité) suivent.
+ * @param {number} id_aire id de la zone
+ */
+function toggleAppellationVisibility(id_aire) {
+    let aires = [
+        { prefix: "geo", fa: "fageo" },
+        { prefix: "api", fa: "faapi" },
+        { prefix: "airePar", fa: "fa" }
+    ];
+    let layers = aires
+        .map(a => getLayer(a.prefix + id_aire))
+        .filter(l => l != undefined);
+    if (layers.length == 0) return;
+
+    let allVisible = layers.every(l => l.getVisible());
+
+    /* on bascule chaque aire dont l'état ne correspond pas déjà à la cible */
+    aires.forEach(a => {
+        let l = getLayer(a.prefix + id_aire);
+        if (l != undefined && l.getVisible() == allVisible) {
+            layerVisibilitySwitcher(id_aire, a.fa, a.prefix);
+        }
+    });
+
+    /* l'œil de groupe reflète l'état commun */
+    $("#faAppVis" + id_aire).removeClass('fa-eye fa-eye-slash')
+        .addClass(allVisible ? 'fa-eye-slash' : 'fa-eye');
+}
+
+/**
+ * @function chipStyle
+ * @description style commun des "chips" d'aire (pastille compacte une ligne).
+ * La chip entière est cliquable (bascule d'affichage de l'aire).
+ * @returns {string} attributs style
+ */
+function chipStyle() {
+    return 'display: inline-flex; align-items: center; gap: 4px; background: #f3f3f4;' +
+        ' border-radius: 12px; padding: 2px 8px 2px 4px; font-size: 11px; color: #676a6c;' +
+        ' line-height: 1.4; white-space: nowrap; cursor: pointer; user-select: none;';
+}
+
+/**
+ * @function ordonnerChipsAppellation
+ * @description réordonne les chips d'une appellation dans un ordre fixe,
+ * indépendamment de l'ordre d'arrivée des résultats (asynchrones) :
+ * Parcellaire, puis Aire géo, puis API/ZPI.
+ * @param {number} id_aire id de la zone
+ */
+function ordonnerChipsAppellation(id_aire) {
+    var ordre = ['Parcellaire', 'Aire géo', 'API/ZPI'];
+    var $cont = $("#options" + id_aire);
+    if ($cont.length === 0) {
+        return;
+    }
+    $cont.children('span').sort(function (a, b) {
+        var ta = $.trim($(a).text().replace(/\s+/g, ' '));
+        var tb = $.trim($(b).text().replace(/\s+/g, ' '));
+        var ra = ordre.indexOf(ta);
+        var rb = ordre.indexOf(tb);
+        if (ra === -1) { ra = ordre.length; }
+        if (rb === -1) { rb = ordre.length; }
+        return ra - rb;
+    }).appendTo($cont);
+}
+
+/**
+ * @function bindChip
+ * @description rend toute la chip cliquable (pas seulement l'icône œil) :
+ * un clic n'importe où sur la pastille bascule l'affichage de l'aire.
+ * @param {number} id_aire id de la zone
+ * @param {string} eyeId id de l'ancre contenant l'icône œil
+ * @param {string} fa préfixe de l'icône œil
+ * @param {string} layerPrefix préfixe du nom de couche
+ */
+function bindChip(id_aire, eyeId, fa, layerPrefix) {
+    $("#" + eyeId).parent('span').on('click', function (e) {
+        e.preventDefault();
+        layerVisibilitySwitcher(id_aire, fa, layerPrefix);
+    });
+}
+
+/**
  * @function rowInexistant
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description Notifie que le type d'aire recherché n'existe pas
- * @param {String} typeAire //aire geographique ou parcellaire
+ * @description chip "absente" pour un type d'aire inexistant
+ * @param {String} typeAire libellé court (Aire géo, Parcellaire, API/ZPI)
  */
 function rowInexistant(typeAire) {
-    return "<span><strong>" + typeAire + ":&nbsp; </strong><span class='badge badge-danger'> Absente</span><br><br>";
+    return '<span style="' + chipStyle() + ' color: #c0392b; background: #fdf7f6; cursor: default;">' +
+        ' <a style="color: #c0392b; padding: 1px; cursor: default;"><i class="fa fa-ban"></i></a>' +
+        ' ' + typeAire +
+        '</span>';
 }
 
 /**
  * @function airegeoRow
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description crée une ligne pour les parametres de la couche aire geographique
+ * @description chip de l'aire géographique (cliquable sur toute la pastille)
  * @param {number} id_aire 
  */
 function airegeoRow(id_aire) {
-    let a =
-        '<span><strong>Aire géographique:&nbsp;</strong>' +
-        ' <a  href="#" class=" btn btn-xs btn-white" id="visGeo' + id_aire + '" >' +
+    return '<span style="' + chipStyle() + '" title="Afficher / masquer l\'aire géographique">' +
+        ' <a href="#" id="visGeo' + id_aire + '"' +
+        ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
         ' <i id="fageo' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
         ' </a>' +
-        ' <a href="#" id="cpgeo' + id_aire + '" class="painter btn btn-xs btn-success" >' +
-        ' <i class="fa fa-1x fa-paint-brush"></i>' +
-        ' </a>' +
-        ' <a href="#"  class=" btn btn-xs btn-primary" id="geoExtend' + id_aire + '">' +
-        ' <i class="fa fa-1x fa-map-marker"></i>' +
-        ' </a>' +
-        '</span><br><br>';
+        ' Aire géo' +
+        '</span>';
+}
 
-
-    return a;
+/**
+ * @function aireAPIRow
+ * @description chip de l'aire API/ZPI (cliquable sur toute la pastille)
+ * @param {number} id_aire 
+ */
+function aireAPIRow(id_aire) {
+    return '<span style="' + chipStyle() + '" title="Afficher / masquer l\'aire API/ZPI">' +
+        ' <a href="#" id="visApi' + id_aire + '"' +
+        ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
+        ' <i id="faapi' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
+        ' </a>' +
+        ' API/ZPI' +
+        '</span>';
 }
 
 /**
  * @function airePaRow
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description crée une ligne pour les parametres de la couche aire parcellaires
+ * @description chip de l'aire parcellaire (cliquable sur toute la pastille)
  * @param {number} id_aire 
  */
 function airePaRow(id_aire) {
-    let message =
-        '<span><strong>Aire parcellaire:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</strong>' +
-        ' <a  href="#" class=" btn btn-xs btn-white" id="visPar' + id_aire + '">' +
+    return '<span style="' + chipStyle() + '" title="Afficher / masquer l\'aire parcellaire">' +
+        ' <a href="#" id="visPar' + id_aire + '"' +
+        ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
         ' <i id="fa' + id_aire + '" class="fa fa-1x fa-eye"></i>' +
         ' </a>' +
-        ' <a href="#" id="cp' + id_aire + '" class="painter btn btn-xs btn-success ">' +
-        ' <i class="fa fa-1x fa-paint-brush"></i>' +
-        ' </a>' +
-        ' <a href="#" id="parExtend' + id_aire + '" class=" btn btn-xs btn-primary">' +
-        ' <i class="fa fa-1x fa-map-marker"></i>' +
-        ' </a>' +
+        ' Parcellaire' +
         '</span>';
-
-    return message;
 }
 
 /**
  * @function aireParcParams
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description Initialise les parametres de la couche aire parcellaire
+ * @description Initialise la visibilité de la couche aire parcellaire
+ * (couleur et zoom sont communs au groupe)
  * @param {Object} data la zone cherchée
  * @param {Object} color la couleur (rgba, hex)
  */
 function aireParcParams(data, color) {
-    let name = "airePar" + data.id_aire;
     $("#options" + data.id_aire).append(
         '' + airePaRow(data.id_aire)
     );
-    $("#visPar" + data.id_aire).on('click', () => {
-        layerVisibilitySwitcher(data.id_aire, 'fa', 'airePar');
-    });
-
-    $("#parExtend" + data.id_aire).on('click', () => {
-        getextent(data.id_aire);
-    });
-    $('#cp' + data.id_aire).css({ 'background-color': color.hex1 });
-    $('body').css('overflow', 'hidden'); //solution temporaire
-    $('#cp' + data.id_aire + '').colorpicker().on('changeColor', function (e) {
-        tileLayerColorChanger(data.id_aire, name, e.color.toString('rgba'));
-        $('#cp' + data.id_aire).css({ 'background-color': e.color.toString('hex') });
-    });
+    bindChip(data.id_aire, 'visPar' + data.id_aire, 'fa', 'airePar');
+    ordonnerChipsAppellation(data.id_aire);
 }
 
 /**
  * @function airegeoParams
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description Initialise les parametres de la couche aire géographique
+ * @description Initialise la visibilité de la couche aire géographique
+ * (couleur et zoom sont communs au groupe)
  * @param {number} id_aire l'id de la zone
  * @param {string} color la couleur 
  */
@@ -193,26 +342,31 @@ function airegeoParams(id_aire, color) {
     $("#options" + id_aire).prepend(
         '' + airegeoRow(id_aire)
     );
-    let name = "geo" + id_aire;
-    $("#visGeo" + id_aire).on('click', () => {
-        layerVisibilitySwitcher(id_aire, 'fageo', 'geo');
-    });
-    $("#geoExtend" + id_aire).on('click', () => {
-        zoomExtentVectorLayer("geo" + id_aire);
-    });
-    $('#cpgeo' + id_aire).css({ 'background-color': color });
-    $('#cpgeo' + id_aire + '').colorpicker().on('changeColor', function (e) {
-        changeAireColor(name, e.color.toString('hex'));
-        $('#cpgeo' + id_aire).css({ 'background-color': e.color.toString('hex') });
-    });
+    bindChip(id_aire, 'visGeo' + id_aire, 'fageo', 'geo');
+    ordonnerChipsAppellation(id_aire);
+}
 
-
+/**
+ * @function aireAPIParams
+ * @description Initialise la visibilité de la couche API/ZPI
+ * (couleur et zoom sont communs au groupe)
+ * @param {number} id_aire l'id de la zone
+ * @param {string} color la couleur 
+ */
+function aireAPIParams(id_aire, color) {
+    $("#options" + id_aire).append(
+        '' + aireAPIRow(id_aire)
+    );
+    bindChip(id_aire, 'visApi' + id_aire, 'faapi', 'api');
+    ordonnerChipsAppellation(id_aire);
 }
 
 /**
  * @function layerVisibilitySwitcher
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description Modifie la visibilité d'une couche
+ * @author Jean Roger NIGOUMI Guiala
+ * @description Modifie la visibilité d'une couche.
+ * La chip de l'aire est foncée quand l'aire est affichée,
+ * éclaircie (atténuée) quand elle est masquée.
  * @param {number} id 
  * @param {string} fa 
  * @param {string} precede 
@@ -224,9 +378,13 @@ function layerVisibilitySwitcher(id, fa, precede) {
         if (vectLayer.getVisible() == true) {
             vectLayer.setVisible(false);
             $("#" + fa + '' + id).removeClass('fa-eye').addClass('fa-eye-slash');
+            /** aire masquée : chip éclaircie */
+            $("#" + fa + '' + id).closest('span').css('opacity', '0.45');
         } else {
             vectLayer.setVisible(true);
             $("#" + fa + '' + id).removeClass('fa-eye-slash').addClass('fa-eye');
+            /** aire affichée : chip foncée (pleine intensité) */
+            $("#" + fa + '' + id).closest('span').css('opacity', '1');
         }
     } catch (error) {
         console.log(error);
@@ -235,7 +393,7 @@ function layerVisibilitySwitcher(id, fa, precede) {
 
 /**
  * @function ignLayerswitcher
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description affiche ou masque une couche ign
  * @param {String} name 
  */
@@ -261,12 +419,13 @@ function ignLayerswitcher(name) {
 
 /**
  * @function deleteAppelationRow
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
- * @description supprime une appellation chargée (aire geo et aire parcellaire )
+ * @author Jean Roger NIGOUMI Guiala
+ * @description supprime une appellation chargée (aire geo, API/ZPI et aire parcellaire )
  * @param {number} id_aire 
  */
 function deleteAppelationRow(id_aire) {
     deleteAire(id_aire, "geo");
+    deleteAire(id_aire, "api");
     deleteAire(id_aire, "par");
     $("#couche" + id_aire).remove();
     storagedeleterAppel(id_aire);
@@ -287,7 +446,7 @@ function clickSidebar() {
 
 /**
  * @function list
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Fonction qui permet de déclarer la liste des couches et les rendres triable (modification ordre)
  */
 function list() {
@@ -305,7 +464,7 @@ function list() {
 
 /**
  *@function modalInfo
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Fonction qui au clique affiche un modal contenant les infos sur l'aire
  */
 function modalInfo(aire_geo) {
@@ -340,7 +499,7 @@ function modalInfo(aire_geo) {
 
 /**
  * @function advanceForm
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Pour la recherche avancée
  * 
 */
@@ -353,28 +512,31 @@ function advanceForm() {
         '<input class="form-control typeahead" placeholder="commune" type="text" id="communeS" autocomplete="off">' +
         '</div>' +
         '</div>' +
-        '<div class="form-group" >' +
+        '<div class="form-group">' +
         '<div class="col-sm-12 alert alert-success" style="display:none" id="alertCommune">' +
         '<h4>Commune :' +
         '<span  id="communecherche" ></span>' +
         '</h4>' +
         '</div>' +
+        '</div>' +
+        '<div class="form-group">' +
+        '<div class="col-sm-12">' +
         '<div class="row" style="display:none" id="paramParcelle">' +
         '<div class="col-sm-5" id="parcellerInput">' +
         '<input class="form-control rondeur " id="Parsection" placeholder="Section" type="text" >' +
         '</div>' +
         '<div class="col-sm-5">' +
-        '<input class="form-control rondeur " id="numpar" placeholder="numParcelle" type="text" >' +
+        '<input class="form-control rondeur " id="numpar" placeholder="N° de parcelle" type="text" >' +
         '</div>' +
-        '<div class="">' +
+        /* champ technique masqué, hors de la grille : ne casse plus l'alignement */
         '<input class="form-control rondeur " id="sectionID" placeholder="numParcelle" type="text" style="display:none;" >' +
-        '</div>' +
         '<div class="col-sm-2">' +
-        '<button class="btn-primary btn btn-sm btn-rounded " id="parcelleSearcher"placeholder="commune" type="text" >OK' +
+        '<button class="btn-primary btn btn-sm btn-rounded " id="parcelleSearcher" type="button" >OK' +
         '</button>' +
         '</div>' +
         '<div class="col-sm-12 " id="erreurParcelle" style="display:none">' +
-        '<br><h5 class="text-danger"  >[Erreur] Remplir au moins l\'un des champs!!!</h5>' +
+        '<h5 class="text-danger"  >[Erreur] Remplir au moins l\'un des champs!!!</h5>' +
+        '</div>' +
         '</div>' +
         '</div>' +
         '</div>' +
@@ -387,7 +549,7 @@ function advanceForm() {
 
 /**
  * @function formLoader
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @description Affiche le formulaire en fonction de l'élément choisi
  * @param {String} option 
  */
@@ -402,7 +564,7 @@ function formLoader(option) {
 
 /**
  * @function Resarch
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  *@description Effectue la recherche soit pour les communes, soit pour les parcelles
  * @param {String} option 
  * @param {JSON} item 
@@ -427,7 +589,7 @@ function Resarch(option, item) {
 
 /**
  * @function resetCommuneForm
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  *@description  Efface tous les champs pour recommencer la recherche
  */
 function resetCommuneForm() {
@@ -442,7 +604,7 @@ function resetCommuneForm() {
 
 /**
  * @function resetParcelleForm
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description efface tous les champs pour recommencer la recherche sur les parcelles
  */
 function resetParcelleForm() {
@@ -458,7 +620,7 @@ function resetParcelleForm() {
 
 /**
  * @function setSection
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Initialize la section
  * @param {Object} item 
  */
@@ -473,7 +635,7 @@ function setSection(item) {
 
 /**
  * @function resetParcelleForm
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description reinitialise les champs resultats
  */
 function resetParcelleSearch() {
@@ -485,7 +647,7 @@ function resetParcelleSearch() {
 
 /**
  * @function errorParcelleSearch
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description Affiche ou non le message d'erreur pour qu'un champ soit rempli
  */
 function errorParcelleSearch(option) {
@@ -500,9 +662,8 @@ function errorParcelleSearch(option) {
 }
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @function appendParcelle
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
  * @description ajoute la parcelle menu couche
  * @param {Object} parcelle 
  */
@@ -520,7 +681,7 @@ function appendParcelle(parcelle) {
 
 /**
  * @function searchParcelle
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @description gère la recherche sur les parcelles
  */
 function searchParcelle() {
@@ -538,7 +699,7 @@ function searchParcelle() {
 }
 
 /**
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @function SearchRow
  * @description crée la ligne pour les parcelles et commune
  * @param {*} data 
@@ -547,24 +708,51 @@ function searchParcelle() {
 function SearchRow(data, type) {
     let element = returnElement(data, type);
     let str = type.substring(0, 3);
+    /** une couche est ajoutée : on déplie le dock pour la rendre visible */
+    if (typeof window.geoinaoOpenSidebar === 'function') {
+        window.geoinaoOpenSidebar();
+    }
+    /** couleur initiale des couches commune / parcelle */
+    let color = '#f8ac59';
+    let libelle = (type === 'commune') ? 'Commune' : 'Parcelle';
 
+    /** encart harmonisé avec les fiches d'appellation :
+        carte 2 lignes : nom + icônes, puis chip cliquable avec son œil */
     $("#couches").append(
-        '<li class="warning-element" id="autrecouche' + element.id + '">' +
-        '<h3 class="text-center"> ' + element.valeur.replace(/^\w/, c => c.toUpperCase()) + '<small class="badge badge-warning"> ' + type + '</small>' +
-        '</h3>' +
-        '<div class="agile-detail">' +
-        ' <a  href="#" class=" btn btn-xs btn-white" id="visAutre' + element.id + '" >' +
-        ' <i id="fa' + str + element.id + '" class="fa fa-1x fa-eye"></i>' +
-        ' </a>' +
-        ' <a href="#" id="cpo' + element.id + '" class=" btn btn-xs btn-warning"  >' +
+        '<li class="geoinao-card" id="autrecouche' + element.id + '"' +
+        ' style="list-style: none; margin: 0 0 6px 0; padding: 7px 9px 6px 10px; background: #ffffff;' +
+        ' border-radius: 6px; border: 1px solid #e7eaec; border-left: 4px solid ' + color + ';' +
+        ' box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-size: 12px;">' +
+        '<div style="display: flex; align-items: center; gap: 6px;">' +
+        '<span id="dotAutre' + element.id + '" title="couleur de la couche"' +
+        ' style="flex: none; width: 9px; height: 9px; border-radius: 50%; background: ' + color + '; border: 1px solid rgba(0,0,0,0.12);"></span>' +
+        '<span title="' + element.valeur + '"' +
+        ' style="flex: 1 1 auto; font-weight: 600; color: #2f4050; font-size: 12.5px; line-height: 1.2;' +
+        ' white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' +
+        element.valeur.replace(/^\w/, c => c.toUpperCase()) +
+        '</span>' +
+        '<a href="#" id="cpo' + element.id + '" title="Couleur de la couche"' +
+        ' style="flex: none; color: ' + color + '; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-paint-brush"></i>' +
         ' </a>' +
-        ' <a href="#" class="pull-right btn btn-xs btn-danger" id="remAutre' + element.id + '">' +
-        ' <i class="fa fa-1x fa-trash"></i>' +
-        ' </a>' +
-        ' <a href="#"  class=" btn btn-xs btn-primary" id="zoomAutre' + element.id + '">' +
+        '<a href="#" id="zoomAutre' + element.id + '" title="Zoom sur la couche"' +
+        ' style="flex: none; color: #1c84c6; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
+        '<a href="#" id="remAutre' + element.id + '" title="Supprimer la couche"' +
+        ' style="flex: none; color: #ed5565; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' <i class="fa fa-1x fa-trash"></i>' +
+        ' </a>' +
+        '</div>' +
+        '<div id="optionsAutre' + element.id + '"' +
+        ' style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">' +
+        '<span style="' + chipStyle() + '" title="Afficher / masquer la couche">' +
+        ' <a href="#" id="visAutre' + element.id + '"' +
+        ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +
+        ' <i id="fa' + str + element.id + '" class="fa fa-1x fa-eye"></i>' +
+        ' </a>' +
+        ' ' + libelle +
+        '</span>' +
         '</div>' +
         ' </li>'
     );
@@ -572,7 +760,7 @@ function SearchRow(data, type) {
 }
 
 /**
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @function searchRomParams
  * @description parametre jquery pour les fonctions d'interaction au click
  * @param {int} id id de la couche
@@ -581,13 +769,15 @@ function SearchRow(data, type) {
 function searchRomParams(id, str) {
     let fa = 'fa' + str;
     let name = str + '' + id;
-    $('#cpo' + id + '').colorpicker().on('changeColor', function (e) {
+    $('#cpo' + id + '').colorpicker({ color: '#f8ac59' }).on('changeColor', function (e) {
         changeAireColor(name, e.color.toString('hex'));
-        $('#cpo' + id).css({ 'background-color': e.color.toString('hex') });
+        /** l'encart prend la nouvelle couleur : bordure, pastille, pinceau */
+        $('#autrecouche' + id).css({ 'border-left-color': e.color.toString('hex') });
+        $('#dotAutre' + id).css({ 'background': e.color.toString('hex') });
+        $('#cpo' + id).css({ 'color': e.color.toString('hex') });
     });
-    $("#visAutre" + id).on('click', () => {
-        layerVisibilitySwitcher(id, fa, str);
-    });
+    /* la chip entière est cliquable, comme pour les aires des appellations */
+    bindChip(id, "visAutre" + id, fa, str);
     $("#remAutre" + id).on('click', () => {
         removerOther(name, id);
     });
@@ -599,7 +789,7 @@ function searchRomParams(id, str) {
 }
 
 /**
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @function retourne l'element, soit parcelle soit commune
  * @param {Object} data données de la couche
  * @param {string} type type de la couche: commune ou parcelle
@@ -620,7 +810,7 @@ function returnElement(data, type) {
 
 }
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @function removerOther
  * @description retire la couche 
  * @param {string} name nom de la couche
@@ -633,7 +823,7 @@ function removerOther(name, id) {
 }
 
 /**
- *  @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ *  @author Jean Roger NIGOUMI Guiala
  * @function enableswitcherIgn
  * @description visibilité de la couche ign
  * @param {string} little nom réduit de la couche
@@ -646,7 +836,7 @@ function enableswitcherIgn(little, name) {
 }
 
 /**
- * @author Jean Roger NIGOUMI Guiala <mail@jrking-dev.com>
+ * @author Jean Roger NIGOUMI Guiala
  * @function enableOpacityChangeIgn
  * @description changement opacité activé ou non
  * @param {string} little nom réduit de la couche
@@ -702,5 +892,3 @@ function appendIgn(libelle, little, inp, name, visibility) {
     enableswitcherIgn(little, name);
     enableOpacityChangeIgn(little, name);
 }
-
-

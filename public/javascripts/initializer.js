@@ -8,29 +8,18 @@
  * chargement des variables générale et des fonctions qui vont etre utilisé par d'autres pages JS
  */
 
-// proj4.defs("EPSG:2154","+proj=lcc +lat_1=49 +lat_2=44 +lat_0=46.5 +lon_0=3 +x_0=700000 +y_0=6600000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs");
-// ol.proj.proj4.register(proj4);
-
 var extent = [-20037508.34, -20037508.34, 20037508.34, 20037508.34];
-/*var projection = new ol.proj.Projection({
-  code: 'EPSG:2154',
-  extent: extent,
-  units: 'm',
-  axisOrientation: 'neu'
-}); // definition du EPSG 2154*/
 var zoom = 6;
-//ol.proj.addProjection(projection); //inclusion du EPSG dans openlayer
 var proj3857 = ol.proj.get('EPSG:3857'); //recupération de la projection
 proj3857.setExtent(extent);
 var projectionExtent = proj3857.getExtent(); //recupération de l'étendu de la projection 
 var variable = 21;
 var resolutions = new Array(variable);
 var matrixIds = new Array(variable);
-var maxResolution = ol.extent.getWidth(projectionExtent) / 256; //recupérationd des résolutions
+var maxResolution = ol.extent.getWidth(projectionExtent) / 256; //recupérationd es résolutions
 for (var i = 0; i < variable; ++i) {
   matrixIds[i] = 'EPSG:3857:' + i;
   resolutions[i] = parseFloat((maxResolution) / Math.pow(2, i));
-  //alert(resolutions[i]);
 }
 //setup source couche qui va etre utilisé pour toute les aire parcellaires
 var sourceL = new ol.source.VectorTile({
@@ -59,6 +48,15 @@ var map = new ol.Map({
   target: 'map',
   renderer: 'canvas', //canvas,WebGL,DOM
   view: view,
+});
+
+/* le double-clic sert désormais à l'interrogation (analyse des
+   délimitations présentes à un endroit) : on désactive le zoom
+   au double-clic pour ne pas décaler la carte pendant l'analyse */
+map.getInteractions().forEach(function (interaction) {
+  if (interaction instanceof ol.interaction.DoubleClickZoom) {
+    map.removeInteraction(interaction);
+  }
 });
 
 var compteur = false; //compteur pour activer désactiver mesure
@@ -92,79 +90,78 @@ function addMarker(coordinate) {
   vectorSource.addFeature(feature);
 }
 
-// map.getViewport().addEventListener('contextmenu', function (e) {
-//     e.preventDefault();
-//     openContextMenu(e.layerX, e.layerY);
-// });
-
-// function openContextMenu(x, y) {
-//     $('.contextMenu').remove();
-//     $('body').append('<div class="contextMenu ibox-content" style=" top: ' + y + 'px; left:' + x + 'px;">' +
-//         '<div class="menuItem" onclick="handleContexMenuEvent(\'zoomIn\', \''+ x +'\', \''+ y +'\');"> Zoom In </div>' +
-// 		'<div class="menuItem" onclick="handleContexMenuEvent(\'zoomOut\', \''+ x +'\', \''+ y +'\');"> Zoom Out </div>' +
-// 		'<div class="menuItem" onclick="handleContexMenuEvent(\'centerMap\', \''+ x +'\', \''+ y +'\');"> Center Map Here </div>' +													'<div class="menuSeparator"> </div>' +
-//         '<div class="menuItem" onclick="handleContexMenuEvent(\'addMarker\', \'' + x + '\', \'' + y + '\');"> Add Marker </div>' +
-//         '<div class="menuItem" onclick="handleContexMenuEvent(\'appellations\', \'' + x + '\',  \'' + y + '\');"> appellations sur la zone </div>' +
-//         '</div>');
-// }
-
-// function handleContexMenuEvent(option, x, y) {
-//     $('.contextMenu').remove();
-//     var location = map.getCoordinateFromPixel([x, y]);
-
-//     if (option == 'zoomIn' ) {
-//         map.getView().setZoom( map.getView().getZoom() + 1);
-//     } else if (option == 'zoomOut' ) {
-//         map.getView().setZoom(map.getView().getZoom() - 1);
-//     } else if (option == 'centerMap' ) {
-//         console.log(location);
-//         goToCoord(location[0], location[1]);
-//     } else if (option == 'addMarker') {
-//         console.log(location);
-//         var feature = new ol.Feature(
-//         new ol.geom.Point(location));
-//         feature.setStyle(iconStyle);
-//         vectorSource.addFeature(feature);
-//     } else if (option == 'appellations') {
-//         addMarker(location);
-//         makeAppelList(map.getCoordinateFromPixel([x, y]));
-//     }
-// }
-
-// function goToCoord(x, y) {
-//     var p = new ol.geom.Point([x,y]).getCoordinates();
-//     var pan = ol.animation.pan({
-//         duration: 200,
-//         source: map.getView().getCenter()
-//     });
-
-//     map.beforeRender(pan);
-//     map.getView().setCenter(p);k
-// }
-
-
 function mapOnClick(evt) {
 
+  /** interrogation lancée : l'encart d'information n'a plus lieu d'être */
+  $('#geoinaoDblclickHint').css('display', 'none');
   addMarker(evt.coordinate);
   makeAppelList(map.getCoordinateFromPixel(evt.pixel));
 }
 
 
+/* ==========================================================================
+ * ENCART D'INFORMATION AU CLIC SIMPLE
+ * Rappelle que le double-clic analyse les délimitations présentes
+ * à un endroit. Affiché en haut de la carte, masqué automatiquement,
+ * et définitivement si l'utilisateur le ferme (mémorisation locale).
+ * ========================================================================== */
+var dblclickHintTimer = null;
 
-map.on("singleclick", mapOnClick);
+function showDblclickHint() {
+  var $hint = $('#geoinaoDblclickHint');
+  if ($hint.length === 0) {
+    return;
+  }
+  var cache = null;
+  try {
+    cache = window.localStorage.getItem('geoinao_dblclick_hint_hidden');
+  } catch (e) { /* stockage indisponible : on ignore */ }
+  if (cache === '1') {
+    return;
+  }
+  $hint.css('display', 'flex');
+  if (dblclickHintTimer) {
+    clearTimeout(dblclickHintTimer);
+  }
+  dblclickHintTimer = setTimeout(function () {
+    $hint.css('display', 'none');
+  }, 5000);
+}
+
+$(function () {
+  $('#geoinaoDblclickHintClose').on('click', function (e) {
+    e.preventDefault();
+    if (dblclickHintTimer) {
+      clearTimeout(dblclickHintTimer);
+    }
+    $('#geoinaoDblclickHint').css('display', 'none');
+    try {
+      window.localStorage.setItem('geoinao_dblclick_hint_hidden', '1');
+    } catch (e) { /* ignore */ }
+  });
+});
+
+/** interrogation des délimitations : au double-clic (et non plus au clic simple) */
+map.on("dblclick", mapOnClick);
+
+/** au clic simple, on affiche l'encart d'information sur le double-clic */
+map.on("singleclick", showDblclickHint);
 
 
-/**la fonction de mesure */
+/* ==========================================================================
+ * OUTIL DE MESURE D'AIRE (activé)
+ * CALCUL : aire géodésique en WGS84 (ol.Sphere sur l'ellipsoïde), précise
+ * en m². polygon.getArea() en EPSG:3857 serait faux d'un facteur 1/cos²(lat),
+ * soit ~2,0 en France (distortion Web Mercator).
+ * ========================================================================== */
 
-
-
-
+// couche de dessin de la mesure
 var source = new ol.source.Vector();
 
 var vector = new ol.layer.Vector({
   source: source,
-  opacity:1,
-  zindex:100,
+  opacity: 1,
+  zindex: 100,
   style: new ol.style.Style({
     fill: new ol.style.Fill({
       color: 'rgba(255, 165, 0, 0.4)'
@@ -182,48 +179,25 @@ var vector = new ol.layer.Vector({
   })
 });
 
+// calcul géodésique : voir formatArea plus bas (formule Chamberlain & Duquette)
 
-/**
- * Currently drawn feature.
- * @type {ol.Feature}
- */
+// Currently drawn feature.
 var sketch;
 
-
-/**
- * The help tooltip element.
- * @type {Element}
- */
+// The help tooltip element.
 var helpTooltipElement;
 
-
-/**
- * Overlay to show the help messages.
- * @type {ol.Overlay}
- */
+// Overlay to show the help messages.
 var helpTooltip;
 
-
-/**
- * The measure tooltip element.
- * @type {Element}
- */
+// The measure tooltip element.
 var measureTooltipElement;
 
-
-/**
- * Overlay to show the measurement.
- * @type {ol.Overlay}
- */
+// Overlay to show the measurement.
 var measureTooltip;
 
-
-/**
- * Message to show when the user is drawing a polygon.
- * @type {string}
- */
-var continuePolygonMsg = 'clicker pour continuer a déssiner le polygone';
-
+// Message to show when the user is drawing a polygon.
+var continuePolygonMsg = 'Cliquer pour ajouter un sommet, double-clic pour finaliser l’aire';
 
 
 var pointerMoveHandler = function (evt) {
@@ -231,9 +205,7 @@ var pointerMoveHandler = function (evt) {
   if (evt.dragging) {
     return;
   }
-  /** @type {string} */
-  var helpMsg = 'clicker pour commencer à déssiner';
-  /** @type {ol.Coordinate|undefined} */
+  var helpMsg = 'Cliquer pour poser le premier sommet de l’aire';
   var tooltipCoord = evt.coordinate;
 
   if (sketch) {
@@ -241,7 +213,7 @@ var pointerMoveHandler = function (evt) {
     var geom = (sketch.getGeometry());
     if (geom instanceof ol.geom.Polygon) {
 
-      output = formatArea(/** @type {ol.geom.Polygon} */(geom));
+      output = formatArea(geom);
       helpMsg = continuePolygonMsg;
       tooltipCoord = geom.getInteriorPoint().getCoordinates();
     }
@@ -254,11 +226,10 @@ var pointerMoveHandler = function (evt) {
 };
 
 
-
 var type = "Polygon";
-draw = new ol.interaction.Draw({
+var draw = new ol.interaction.Draw({
   source: source,
-  type: /** @type {ol.geom.GeometryType} */ (type),
+  type: (type),
   style: new ol.style.Style({
     fill: new ol.style.Fill({
       color: 'rgba(255, 255, 255, 0.4)'
@@ -281,48 +252,42 @@ draw = new ol.interaction.Draw({
 });
 
 
-
-
-
-var draw; // global so we can remove it later
 function addInteraction() {
-  map.un("singleclick", mapOnClick);
-  /**
-   * Handle pointer move.
-   * @param {ol.MapBrowserEvent} evt
-   */
+  map.un("dblclick", mapOnClick);
+  map.un("singleclick", showDblclickHint);
 
   createHelpTooltip();
   createMeasureTooltip();
   map.addInteraction(draw);
-  map.un("singleclick", mapOnClick);
+  // curseur en croix : on attend un clic pour poser un sommet
+  map.getViewport().style.cursor = 'crosshair';
+  // la finalisation se fait au double-clic (comportement natif ol.interaction.Draw)
   draw.on('drawstart',
     function (evt) {
-      map.un("singleclick", mapOnClick);
+      map.un("dblclick", mapOnClick);
+      map.un("singleclick", showDblclickHint);
       // set sketch
       sketch = evt.feature;
     }, this);
   map.on('pointermove', pointerMoveHandler);
-  map.un("singleclick", mapOnClick);
   draw.on('drawend',
     function (evt) {
       measureTooltipElement.className = 'tooltip tooltip-static';
       measureTooltip.setOffset([0, -7]);
+      // rappel de suppression dans l'infobulle
+      measureTooltipElement.innerHTML += '<br /><small><i>Cliquez sur l’icône corbeille pour supprimer les calculs d’aire</i></small>';
       // unset sketch
       sketch = null;
       // unset tooltip so that a new one can be created
       measureTooltipElement = null;
       createMeasureTooltip();
     }, this);
-  map.un("singleclick", mapOnClick);
 
 }
 map.addLayer(vector);
 vector.setZIndex(100);
 
-/**
- * Creates a new help tooltip
- */
+// Creates a new help tooltip
 function createHelpTooltip() {
   if (helpTooltipElement) {
     helpTooltipElement.parentNode.removeChild(helpTooltipElement);
@@ -338,9 +303,7 @@ function createHelpTooltip() {
 }
 
 
-/**
- * Creates a new measure tooltip
- */
+// Creates a new measure tooltip
 function createMeasureTooltip() {
   if (measureTooltipElement) {
     measureTooltipElement.parentNode.removeChild(measureTooltipElement);
@@ -356,25 +319,45 @@ function createMeasureTooltip() {
 }
 
 
+// Calcul de l'aire : GÉODÉSIQUE en WGS84, précis en m².
+// On clone le polygone (transform modifie la géométrie) puis on le
+// transforme de la projection de la carte (3857) vers EPSG:4326.
+// Aire sphérique calculée par la formule de Chamberlain & Duquette
+// (même algorithme que turf.js), en pur JS : indépendant de la
+// version d'OpenLayers et de la distortion de Web Mercator.
+var EARTH_RADIUS = 6371008.8; // rayon moyen terrestre (m)
+var rad = function (deg) { return deg * Math.PI / 180; };
 
+// aire d'un anneau [ [lon,lat], ... ] en degrés WGS84 -> m²
+function ringArea(coords) {
+  var total = 0;
+  if (coords.length > 2) {
+    for (var i = 0; i < coords.length; i++) {
+      var p1 = coords[i];
+      var p2 = coords[(i + 1) % coords.length];
+      var p3 = coords[(i + 2) % coords.length];
+      total += (rad(p3[0]) - rad(p1[0])) * Math.sin(rad(p2[1]));
+    }
+    total = total * EARTH_RADIUS * EARTH_RADIUS / 2;
+  }
+  return Math.abs(total);
+}
 
-/**
- * format length output
- * @param {ol.geom.Polygon} polygon
- * @return {string}
- */
 var formatArea = function (polygon) {
-  var area;
-
-  area = polygon.getArea();
-  console.log(Math.round(area));
+  var sourceProj = map.getView().getProjection(); // EPSG:3857
+  var geom = polygon.clone().transform(sourceProj, 'EPSG:4326'); // WGS84
+  var rings = geom.getCoordinates(); // [anneau extérieur, trous...]
+  var area = ringArea(rings[0]);
+  for (var r = 1; r < rings.length; r++) {
+    area -= ringArea(rings[r]); // on retranche les trous
+  }
+  area = Math.abs(area);
   var output;
-  if (area > 1000) {
-    output = (Math.round(area / 10000 * 100) / 100) +
-      ' ' + 'ha';
+  if (area > 10000) {
+    // en hectares au dessus de 10 000 m²
+    output = (Math.round(area / 10000 * 100) / 100) + ' ' + 'ha';
   } else {
-    output = (Math.round(area * 100) / 100) +
-      ' ' + 'm<sup>2</sup>';
+    output = (Math.round(area * 100) / 100) + ' ' + 'm<sup>2</sup>';
   }
   return output;
 };
@@ -385,9 +368,11 @@ function supprimeurOnclick(evt) {
   vectorSource.clear();
   map.removeInteraction(draw);
   map.removeOverlay(helpTooltip);
+  map.getViewport().style.cursor = '';
   $(".tooltip-static").detach();
 
-  map.on("singleclick", mapOnClick);
+  map.on("dblclick", mapOnClick);
+  map.on("singleclick", showDblclickHint);
   compteur = false;
   $("#listappel").css("display", "none");
 }
@@ -400,9 +385,10 @@ function mesureurOnclick(evt) {
   else {
     map.removeOverlay(helpTooltip);
     map.removeInteraction(draw);
-    map.on("singleclick", mapOnClick);
+    map.getViewport().style.cursor = '';
+    map.on("dblclick", mapOnClick);
+    map.on("singleclick", showDblclickHint);
 
   }
   compteur = !compteur;
 }
-
