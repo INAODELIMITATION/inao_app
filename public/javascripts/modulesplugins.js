@@ -29,9 +29,16 @@ function initialisation() {
          * setIgnLayer('https://data.geopf.fr/private/wmts?apikey=[CLE_HASH]','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
          */
         setIgnLayer('https://data.geopf.fr/wmts','ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho', false);
-        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', false);
+        /**
+         * CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE (raster) a été retirée du
+         * catalogue Géoplateforme : le cadastre est couvert par le PCI Vecteur
+         * (CADASTRALPARCELS.PARCELLAIRE_EXPRESS) ci-dessous.
+         * setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', false);
+         */
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 0.7, 'PCI Vecteur', false);
-        setIgnLayer('https://data.geopf.fr/wmts','LIMITES.ADMINISTRATIVES', 0.7, 'Limites administratives', false);
+        /* Limites administratives : plus distribuée en WMTS sur la Géoplateforme,
+           on passe par le service WMS-Raster (ADMIN EXPRESS COG carto) */
+        setIgnWmsLayer('https://data.geopf.fr/wms-r','ADMINEXPRESS-COG-CARTO-PE.2025', 0.7, 'Limites administratives', false);
 
     } catch (error) {
         console.log(error);
@@ -164,6 +171,36 @@ function setIgnLayer(url,name, opacity, libelle, visibility) {
             opacity: opacity
         })
 
+    );
+    appendIgnparams(name, libelle, visibility);
+}
+
+/**
+ * @function setIgnWmsLayer Initialise une couche IGN servie en WMS-Raster
+ * (utilisé pour les couches qui ne sont plus diffusées en WMTS sur la
+ * Géoplateforme, ex. Limites administratives / ADMIN EXPRESS).
+ * @param {string} url    service WMS (ex. https://data.geopf.fr/wms-r)
+ * @param {string} name   nom technique de la couche
+ * @param {Float} opacity opacité, entre 0 et 1
+ * @param {string} libelle nom affiché à l'écran
+ * @param {Boolean} visibility visibilité initiale
+ */
+function setIgnWmsLayer(url, name, opacity, libelle, visibility) {
+    map.addLayer(
+        new ol.layer.Tile({
+            name: name,
+            source: new ol.source.TileWMS({
+                url: url,
+                params: {
+                    'LAYERS': name,
+                    'VERSION': '1.3.0',
+                    'FORMAT': 'image/png'
+                },
+                crossOrigin: 'anonymous'
+            }),
+            visible: visibility,
+            opacity: opacity
+        })
     );
     appendIgnparams(name, libelle, visibility);
 }
