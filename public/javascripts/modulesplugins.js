@@ -19,19 +19,19 @@ function initialisation() {
     
  
     try {
-        setIgnLayer('https://data.gepf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
+        setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
         /**
          * SCAN 25 (accès restreint) : les anciennes adresses wxs.ign.fr ne répondent
          * plus depuis la bascule Géoplateforme. Pour le réactiver : créer une clé
          * HASH sur cartes.gouv.fr (compte Géoplateforme INAO) puis utiliser
          * https://data.geopf.fr/private/wmts?...&apikey=[CLE_HASH]
          * Exemple (à décommenter avec votre clé) :
-         * setIgnLayer('https://data.gepf.fr/private/wmts?apikey=[CLE_HASH]','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
+         * setIgnLayer('https://data.geopf.fr/private/wmts?apikey=[CLE_HASH]','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
          */
         setIgnLayer('https://data.geopf.fr/wmts','ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho', false);
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', false);
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 0.7, 'PCI Vecteur', false);
-        setIgnLayer('https://data.gepf.fr/wmts','LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', 0.7, 'Limites Administratives', false);
+        setIgnLayer('https://data.geopf.fr/wmts','LIMITES.ADMINISTRATIVES', 0.7, 'Limites administratives', false);
 
     } catch (error) {
         console.log(error);
@@ -105,7 +105,7 @@ function checkformat(name) {
         case "ORTHOIMAGERY.ORTHOPHOTOS": { format= "image/jpeg"; break;}
         case "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2": { format= "image/png"; break;}
         case "CADASTRALPARCELS.PARCELLAIRE_EXPRESS": { format= "image/png"; break;}
-        case "LIMITES_ADMINISTRATIVES_EXPRESS.LATEST": { format= "image/png"; break;}
+        case "LIMITES.ADMINISTRATIVES": { format= "image/png"; break;}
         case "GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR": { format= "image/jpeg"; break;}
         default: {  format= "image/jpeg"; }
     }
