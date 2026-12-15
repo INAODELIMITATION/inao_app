@@ -1,4 +1,87 @@
 <!-- Pied de page, contient le pied de page, la déclaration des fichiers JS et l'appel des modals -->
+
+<!-- Sidebar de droite : pleine hauteur (de haut en bas), le cadre principal
+     (barre de menu + carte) se redimensionne pour occuper l'espace restant.
+     Poignée #geoinaoSidebarToggle pour rabattre / rouvrir le panneau.
+     Styles forcés (!important) pour prévaloir sur le thème inspinia. -->
+<style>
+    /* le cadre principal (navbar + carte) laisse la place au panneau */
+    body.geoinao-sidebar-open #page-wrapper {
+        margin-right: 300px;
+    }
+
+    #page-wrapper {
+        transition: margin-right 0.3s ease;
+    }
+
+    /* panneau docké à droite, de haut en bas */
+    #right-sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        right: 0 !important;
+        left: auto !important;
+        width: 300px !important;
+        max-width: 85vw !important;
+        height: 100vh !important;
+        margin: 0 !important;
+        z-index: 999 !important;
+        display: block !important;
+        background: #f3f3f4;
+        border-left: 1px solid #e7eaec;
+        box-shadow: -2px 0 6px rgba(0, 0, 0, 0.1);
+        transform: none;
+        transition: transform 0.3s ease;
+    }
+
+    /* état rabattu : le panneau glisse hors écran vers la droite */
+    #right-sidebar.geoinao-closed {
+        transform: translateX(105%);
+    }
+
+    #right-sidebar .sidebar-container {
+        height: 100% !important;
+        overflow-y: auto;
+    }
+
+    /* poignée de repli : barre verticale pleine hauteur, fine et discrète
+       mais bien repérable (léger dégradé + chevron centré).
+       Positionnée dynamiquement par le script (bord du panneau quand ouvert) */
+    #geoinaoSidebarToggle {
+        position: fixed;
+        top: 0;
+        right: 0;
+        margin-top: 0;
+        z-index: 1000;
+        width: 16px;
+        height: 100vh;
+        padding: 0;
+        border: none;
+        border-left: 1px solid #e7eaec;
+        border-radius: 0;
+        background: linear-gradient(to right, #f3f3f4 0%, #e7eaec 100%);
+        color: #676a6c;
+        cursor: pointer;
+        outline: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s ease, color 0.2s ease, width 0.2s ease;
+    }
+
+    #geoinaoSidebarToggle:hover,
+    #geoinaoSidebarToggle:focus {
+        background: linear-gradient(to right, #e7eaec 0%, #d8dce0 100%);
+        color: #1c84c6;
+        width: 22px;
+    }
+
+    #geoinaoSidebarToggle .fa {
+        font-size: 12px;
+        text-shadow: 0 0 2px rgba(255, 255, 255, 0.9);
+    }
+</style>
+
 <div class="footer">
     <div class="pull-right">
         <strong>sources :</strong>
@@ -36,14 +119,6 @@
             <!--debut onglet couche-->
             <div id="tab-1" class="tab-pane active">
 
-                <div class="sidebar-title">
-                    <h3>
-                        <i class="fa fa-location-arrow"></i> Couches chargées</h3>
-                    <small>
-                        <i class="fa fa-tim"></i>Les différentes couches chargées :
-                    </small>
-                </div>
-
                 <div class="ibox">
                     <div class="ibox-content col-sm-12">
                         <ul class="sortable-list connectList agile-list" id="couches">
@@ -54,20 +129,13 @@
                 </div>
             </div>
             
-
             <!--debut onglet Params-->
             <div id="tab-3" class="tab-pane">
-
-                <div class="sidebar-title">
-                    <h3>
-                        <i class="fa fa-gears"></i> Paramètres des couches de fond</h3>
-                    
-                </div>
 
               
                     <div  id="coucheIGN">
                        
-        
+       
                     </div>
               
                
@@ -89,6 +157,11 @@
 </div>
 
 </div>
+
+<!-- Poignée pour rabattre / rouvrir le panneau des couches -->
+<button id="geoinaoSidebarToggle" type="button" title="Afficher / masquer le panneau des couches" aria-label="Afficher ou masquer le panneau des couches">
+    <i class="fa fa-chevron-right" id="geoinaoSidebarToggleIcon"></i>
+</button>
 
 
 
@@ -118,7 +191,6 @@
 <script src="/javascripts/plugins/typeahead.js"></script>
 
 
-
 <!-- Sweet alert -->
 <script src="/javascripts/plugins/sweetalert.min.js"></script>
 
@@ -141,20 +213,67 @@
 
 
 
-
 <!--JS PAGE-->
 <script src="/javascripts/page.js"></script>
 
+<!-- message de bienvenue toastr : retiré (popup "Plateforme de visualisation des aires de production")
 <script type="text/javascript">
     $(function() {
         toastr.warning('Bienvenue sur <b>GeoInao !</b>', 'Plateforme de visualisation des aires de Production');
    });
 </script>
+-->
+
+<script type="text/javascript">
+    /**
+     * Panneau des couches : pleine hauteur, docké à droite ;
+     * le cadre principal (barre de menu + carte) se redimensionne
+     * (marge droite animée) pour ne pas être recouvert.
+     * Rabattable via la poignée #geoinaoSidebarToggle.
+     * L'état (ouvert/rabattu) est mémorisé dans le navigateur.
+     */
+    $(function () {
+        var SIDEBAR_WIDTH = 300;
+        var STORAGE_KEY = 'geoinao_sidebar_open';
+        var $sidebar = $('#right-sidebar');
+        var $toggle = $('#geoinaoSidebarToggle');
+        var $icon = $('#geoinaoSidebarToggleIcon');
+
+        /** applique l'état ouvert/rabattu, redimensionne le cadre principal et place la poignée */
+        function setSidebarOpen(open) {
+            $sidebar.toggleClass('geoinao-closed', !open);
+            $('body').toggleClass('geoinao-sidebar-open', open);
+            $toggle.css('right', open ? SIDEBAR_WIDTH + 'px' : '0');
+            $icon.removeClass('fa-chevron-right fa-chevron-left')
+                 .addClass(open ? 'fa-chevron-right' : 'fa-chevron-left');
+            try {
+                window.localStorage.setItem(STORAGE_KEY, open ? '1' : '0');
+            } catch (e) { /* stockage indisponible : on ignore */ }
+            /* la carte doit recalculer sa taille une fois la transition terminée */
+            setTimeout(function () {
+                if (typeof map !== 'undefined' && map && map.updateSize) {
+                    map.updateSize();
+                }
+            }, 350);
+        }
+
+        $toggle.on('click', function () {
+            setSidebarOpen($sidebar.hasClass('geoinao-closed'));
+        });
+
+        /* état initial : ouvert par défaut au premier chargement,
+           puis état mémorisé par l'utilisateur */
+        var memo = null;
+        try {
+            memo = window.localStorage.getItem(STORAGE_KEY);
+        } catch (e) { /* ignore */ }
+        setSidebarOpen(memo === null ? true : memo === '1');
+    });
+</script>
 
 
 
 </body>
-
 
 
 </html>

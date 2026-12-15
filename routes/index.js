@@ -40,6 +40,10 @@ router.route('/zone/aire_geo/:id_aire')
 router.route('/aire_geo/:id_aire')
   .get(zonesController.findAireGeo);
 
+/**récupère le périmètre API/ZPI (type_zone = 3), même modèle que l'aire géo */
+router.route('/zone/aire_api/:id_aire')
+  .get(zonesController.getAireAPI);
+
   /**recupère l'aire parcellaire */
 router.route('/zone/aire_parcellaire/:id_aire')
   .get(zonesController.getParcellaire);
@@ -72,7 +76,7 @@ router.route('/parcelles/:id')
 router.route('/listAppel/:x/:y')
   .get(zonesController.listAppellationOncoord);
 
-/**outils d'interrogation au clic : aires du type choisi (type_zone=1 géographique, 2 parcellaire) touchant le point */
+/**outils d'interrogation au clic : aires du type choisi (type_zone=1 géographique, 2 parcellaire, 3 API/ZPI) touchant le point */
 router.route('/listAires/:type_zone/:x/:y')
   .get(zonesController.listAiresOncoord);
 
